@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "runtime:dev": "cd runtime/go && go run ./cmd/agentman",
+    "runtime:test": "cd runtime/go && go test ./...",
+    "runtime:vet": "cd runtime/go && go vet ./..."
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

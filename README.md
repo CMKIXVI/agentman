@@ -1,59 +1,56 @@
 # AgentMan
 
-AgentMan is an AI workforce platform. A company creates its workspace, selects the departments it needs, and AgentMan generates the agents, sub-agents, atomic agents, capabilities, data structures, dashboards, actions, workflows and integrations for those departments.
+AgentMan is a company AI workforce platform. A company creates its workspace, selects departments, and AgentMan generates a draft hierarchy of department agents, sub-agents, atomic agents and capability bindings. The company reviews and approves generated structures before activation.
 
-## Product experience
+## Current working foundation
 
-1. A user signs in and creates a company.
-2. The user selects departments such as Sales, Project Management, HR, Finance or Operations.
-3. AgentMan designs a company-specific workforce.
-4. The company reviews and approves the generated structure.
-5. AgentMan provisions the business data model, actions, workflows and dashboards.
-6. Agents operate in the cloud or through a private Enterprise Node, according to company policy.
+- A local Go API creates companies and generates department-specific agent hierarchies.
+- Company records are persisted to a local JSON file using atomic replacement and restrictive file permissions.
+- Every API request is scoped by a tenant context; cross-tenant reads are denied without revealing whether another tenant's record exists.
+- Generated agents start in `draft` state at immutable version `1`; generation does not grant execution authority.
+- The Go capability, registry, memory, learning and governed-evolution foundations remain provider-neutral.
+- The Next.js workspace and model-routing foundations are present; their cloud authentication and persistence adapters are not required by the local Go service.
 
-Customers use a conversational workspace and business dashboards. The underlying factory manages the complexity of agents and capabilities.
+## Run the local company/workforce service
 
-## Platform
+Requirements: Go 1.23 or later.
 
-- Web application: Next.js on Vercel.
-- Cloud foundation: Supabase Auth, PostgreSQL, Row Level Security, Storage and Realtime.
-- Core runtime: Go.
-- Hybrid execution: Go Enterprise Node inside customer networks.
-- Model intelligence: provider-independent orchestration, with local/offline adapters where configured.
+```bash
+cd runtime/go
+go test ./...
+go run ./cmd/agentman
+```
 
-## Repository status
+The API listens on `http://127.0.0.1:8787` by default. Data is stored in `.agentman/agentman.json` relative to the working directory. Set `AGENTMAN_DATA_FILE` to choose another path and `AGENTMAN_ADDR` to change the listen address. The default bind address is loopback-only.
 
-The repository began as a frontend prototype. The consolidation branch now includes the measured source foundations, Go capability core, model-routing logic, Supabase company/workforce schema, email-link authentication, company creation and department selection UI.
+The initial API uses a trusted local tenant header because it is a development adapter, not an internet-facing identity provider. Do not expose it beyond a trusted local environment or treat the header as authentication. A production identity adapter must derive tenant identity from a verified principal.
 
-The Supabase migrations establish organizations, memberships, department selection, agent hierarchy, immutable agent versions, capability bindings, actions, workflows, dashboard definitions, integration metadata, execution records and append-only audit events. The onboarding UI calls the company and department setup RPCs.
+### API
 
-The live journey still requires a configured Supabase project, applied migrations and Vercel environment variables. Workforce generation, provisioning orchestration, dashboard data rendering, action execution, model/provider wiring and Enterprise Node registration remain to be implemented and verified.
+- `GET /healthz` — liveness.
+- `POST /v1/companies` — create a company and generate its draft workforce. Requires `X-AgentMan-Tenant` and JSON containing `name`, `slug`, and a non-empty `departments` array; `industry` is optional. The body cannot override the tenant header.
+- `GET /v1/companies` — list only the current tenant's companies.
+- `GET /v1/companies/{id}` — read one company belonging to the current tenant.
 
-## Development
+Example:
+
+```bash
+curl -sS http://127.0.0.1:8787/v1/companies -H 'X-AgentMan-Tenant: local-demo' -H 'Content-Type: application/json' -d '{"name":"Acme","slug":"acme","industry":"Software","departments":["Sales","Project Management","Human Resources"]}'
+```
+
+Known department templates currently include Sales, Human Resources, Project Management, Finance and Customer Support. Other department names receive a safe generic lead/coordinator draft. The generated capability names are contracts only; they are not yet executable tools.
+
+## Web workspace
 
 ```bash
 npm install
 npm run dev
 ```
 
-## Engineering principles
+The web workspace remains under active migration to local-first persistence. Do not configure or connect Vercel or Supabase for local Go runtime development. External identity, database and deployment adapters are optional future integrations.
 
-- AgentMan is the only product identity.
-- One tenant and permission authority.
-- Shared company data models, with local data boundaries for hybrid deployments.
-- Immutable, versioned agent and capability artifacts.
-- Typed contracts for agents, capabilities, actions, workflows and events.
-- Validate all model output and action arguments.
-- Idempotent, durable execution with checkpoints and recovery.
-- Approval and audit for consequential actions.
-- Provider secrets remain server-side or node-side.
-- Learning proposes candidates; it never silently mutates production behavior.
+## Architecture and engineering
 
-## Source consolidation
+Go is the primary runtime. The local file store implements the company store contract and can be replaced by a transactional local database adapter without changing the API or workforce factory. Generated agents remain drafts until explicit approval and a later execution service enforces policies, permissions and audit.
 
-See:
-- `docs/SOURCE_FOUNDATION_AUDIT.md`
-- `docs/HYBRID_PLATFORM_ARCHITECTURE.md`
-- `runtime/go/`
-- `src/lib/intelligence/`
-- `supabase/migrations/`
+See `docs/BUILD_PLAN.md`, `docs/HYBRID_PLATFORM_ARCHITECTURE.md`, `docs/SOURCE_FOUNDATION_AUDIT.md` and `docs/LOCAL_RUNTIME.md`.
