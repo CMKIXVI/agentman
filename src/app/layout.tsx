@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./account.css";
 
 export const metadata: Metadata = {
-  title: "AgentMan — Agent workspace",
-  description: "Create, test, and operate intelligent agents."
+  title: "AgentMan — Company workspace",
+  description: "Set up and operate your company AI workforce with AgentMan."
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
