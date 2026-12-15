@@ -60,14 +60,14 @@ export default async function WorkspacePage() {
               return <article className="company-department" key={department.id}>
                 <div className="company-department-icon"><Users size={19} /></div>
                 <div><h3>{item?.name ?? department.department_key}</h3><p>{item?.description ?? "Company department"}</p></div>
-                <span className="company-status"><CircleCheck size={13} /> Selected</span>
+                <span className="company-status"><CheckCircle2 size={13} /> Selected</span>
               </article>;
             })}
           </div>
         </section>
 
         <section className="company-next-step">
-          <div className="next-step-icon"><ChartNoAxesCombined size={20} /></div>
+          <div className="next-step-icon"><BarChart3 size={20} /></div>
           <div><h2>Your company foundation is saved.</h2><p>Next, AgentMan will design the agent hierarchy, data structures, dashboards, actions and workflows for these departments. Workforce provisioning is not active yet.</p></div>
           <Sparkles size={20} />
         </section>
