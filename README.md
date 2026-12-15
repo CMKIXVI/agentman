@@ -1,31 +1,33 @@
 # AgentMan
 
-AgentMan is a unified workspace for creating, testing, operating, and improving AI agents and intelligent business applications.
+AgentMan is an AI workforce platform. A company creates its workspace, selects the departments it needs, and AgentMan generates the agents, sub-agents, atomic agents, capabilities, data structures, dashboards, actions, workflows and integrations for those departments.
 
-## Product identity
+## Product experience
 
-AgentMan is the only product name and user-facing brand. All imported source code, concepts, and capabilities are consolidated under this product identity.
+1. A user signs in and creates a company.
+2. The user selects departments such as Sales, Project Management, HR, Finance or Operations.
+3. AgentMan designs a company-specific workforce.
+4. The company reviews and approves the generated structure.
+5. AgentMan provisions the business data model, actions, workflows and dashboards.
+6. Agents operate in the cloud or through a private Enterprise Node, according to company policy.
 
-## Product capabilities
+Customers use a conversational workspace and business dashboards. The underlying factory manages the complexity of agents and capabilities.
 
-- Conversational agent design
-- Agent manifests, immutable versions, and registry
-- Capability composition and reusable skills
-- Bounded agent execution and tool access
-- Workflow orchestration and multi-agent coordination
-- Evaluation, execution evidence, memory, and governed improvement
-- Dynamic interfaces and business application generation
-- Identity, tenant isolation, permissions, audit, and observability
+## Platform
 
-## Current milestone
+- Web application: Next.js on Vercel.
+- Cloud foundation: Supabase Auth, PostgreSQL, Row Level Security, Storage and Realtime.
+- Core runtime: Go.
+- Hybrid execution: Go Enterprise Node inside customer networks.
+- Model intelligence: provider-independent orchestration, with local/offline adapters where configured.
 
-The initial web workspace is built with Next.js, React, and TypeScript. It includes a Claude-inspired conversational layout, workspace navigation, starter prompts, and a local draft flow.
+## Repository status
 
-The current interface is a frontend prototype. It does not yet call a model or execute agents.
+The repository began as a frontend prototype. The current consolidation work is adding the measured source foundations, the Go capability core, model-routing logic and the initial Supabase company/workforce schema.
 
-## Source consolidation
+The initial SQL migration establishes organizations, memberships, department selection, agent hierarchy, immutable agent versions, capability bindings, actions, workflows, dashboard definitions, integration metadata, execution records and append-only audit events.
 
-Existing uploaded source files are the implementation basis. They are being reviewed and consolidated into one AgentMan codebase. Reuse working code where it is safe and maintainable; preserve provenance in engineering notes, not in the user-facing product identity.
+This does not yet mean the full company onboarding journey or generated workforce is live. Authentication UI, provisioning orchestration, dashboard rendering, action execution, model/provider wiring, Enterprise Node registration and deployment still need implementation and verification.
 
 ## Development
 
@@ -34,16 +36,24 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
+## Engineering principles
 
-## Architecture principles
+- AgentMan is the only product identity.
+- One tenant and permission authority.
+- Shared company data models, with local data boundaries for hybrid deployments.
+- Immutable, versioned agent and capability artifacts.
+- Typed contracts for agents, capabilities, actions, workflows and events.
+- Validate all model output and action arguments.
+- Idempotent, durable execution with checkpoints and recovery.
+- Approval and audit for consequential actions.
+- Provider secrets remain server-side or node-side.
+- Learning proposes candidates; it never silently mutates production behavior.
 
-- One product identity: AgentMan.
-- One authoritative agent registry, execution lifecycle, permission model, and audit trail.
-- Contract-first integration between the web application and backend.
-- Immutable agent versions and evidence-backed evaluation.
-- Capability learning proposes new versions; it does not silently mutate published behavior.
-- All model output and tool arguments are untrusted until validated.
-- External, financial, destructive, and consequential actions require policy checks and appropriate approval.
-- Agent execution must be bounded, isolated, observable, and recoverable.
-- Keep provider secrets and privileged credentials server-side.
+## Source consolidation
+
+See:
+- `docs/SOURCE_FOUNDATION_AUDIT.md`
+- `docs/HYBRID_PLATFORM_ARCHITECTURE.md`
+- `runtime/go/`
+- `src/lib/intelligence/`
+- `supabase/migrations/`
