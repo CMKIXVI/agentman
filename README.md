@@ -23,11 +23,11 @@ Customers use a conversational workspace and business dashboards. The underlying
 
 ## Repository status
 
-The repository began as a frontend prototype. The current consolidation work is adding the measured source foundations, the Go capability core, model-routing logic and the initial Supabase company/workforce schema.
+The repository began as a frontend prototype. The consolidation branch now includes the measured source foundations, Go capability core, model-routing logic, Supabase company/workforce schema, email-link authentication, company creation and department selection UI.
 
-The initial SQL migration establishes organizations, memberships, department selection, agent hierarchy, immutable agent versions, capability bindings, actions, workflows, dashboard definitions, integration metadata, execution records and append-only audit events.
+The Supabase migrations establish organizations, memberships, department selection, agent hierarchy, immutable agent versions, capability bindings, actions, workflows, dashboard definitions, integration metadata, execution records and append-only audit events. The onboarding UI calls the company and department setup RPCs.
 
-This does not yet mean the full company onboarding journey or generated workforce is live. Authentication UI, provisioning orchestration, dashboard rendering, action execution, model/provider wiring, Enterprise Node registration and deployment still need implementation and verification.
+The live journey still requires a configured Supabase project, applied migrations and Vercel environment variables. Workforce generation, provisioning orchestration, dashboard data rendering, action execution, model/provider wiring and Enterprise Node registration remain to be implemented and verified.
 
 ## Development
 
