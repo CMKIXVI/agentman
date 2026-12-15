@@ -42,8 +42,8 @@ See `docs/HYBRID_PLATFORM_ARCHITECTURE.md` and `docs/SOURCE_FOUNDATION_AUDIT.md`
 - [x] First reusable Go capability/experience/memory/learning/registry/evolution packages.
 - [x] Pure TypeScript model catalog and workload router.
 - [x] Initial Supabase company, membership, department and workforce schema.
-- [ ] Supabase authentication UI and callback.
-- [ ] Company creation and department selection screens connected to Supabase.
+- [x] Supabase email-link authentication UI and callback.
+- [x] Company creation and department selection screens connected to Supabase RPCs.
 - [ ] Workforce generation and review service.
 - [ ] Provisioning jobs and durable execution worker.
 - [ ] Department data/action/dashboard templates.
