@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Activity, ArrowUpRight, Bot, Building2, ChartNoAxesCombined, CircleCheck, Plug, Sparkles, Users } from "lucide-react";
+import { Activity, ArrowUpRight, Bot, Building2, BarChart3, CheckCircle2, Plug, Sparkles, Users } from "lucide-react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export default async function WorkspacePage() {
