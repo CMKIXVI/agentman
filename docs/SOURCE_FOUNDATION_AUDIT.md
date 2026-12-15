@@ -93,7 +93,7 @@ Important documented limits in the source:
 
 A selected group of registry, authentication, authorization, tenant-isolation, execution-job, capability-registry, cognitive-runtime and workflow tests passed when run from the backend directory. The complete test suite did not finish within the available execution window; no full-suite pass is claimed.
 
-The Python implementation is retained as a migration/reference source, not selected as the AgentMan production runtime. The target runtime is Go, with Supabase as the cloud persistence/auth foundation and a Go node for private/on-premises execution.
+The inspected Python implementation has not been copied into the active GitHub runtime tree. Its contracts, route behavior and tests are being used as migration/reference evidence; the language-neutral schemas and selected backend behaviors still need to be ported into AgentMan. It is not selected as the production runtime. The target runtime is Go, with Supabase as the cloud persistence/auth foundation and a Go node for private/on-premises execution.
 
 ## 4. AgentMan repository state before this consolidation
 
