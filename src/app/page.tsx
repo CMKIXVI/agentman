@@ -206,7 +206,7 @@ export default function Home() {
           </div>
         )}
         {toast && <div className="toast"><Check size={15} /> {toast}</div>}
-        <footer className="main-footer"><span>AgentMan · Built on the AgentBox foundation</span><span>Prototype mode · No external actions enabled</span></footer>
+        <footer className="main-footer"><span>AgentMan · Intelligent work, built together</span><span>Prototype mode · No external actions enabled</span></footer>
       </section>
     </main>
   );
