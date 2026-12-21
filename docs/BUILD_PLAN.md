@@ -2,64 +2,63 @@
 
 ## Product intent
 
-AgentMan is the unified conversational workspace and platform for creating, testing, operating, and improving AI agents and intelligent business applications.
+AgentMan manufactures a company-specific AI workforce. A user creates a company, selects departments, and AgentMan generates the department agents, sub-agents, atomic agents, capabilities, data models, dashboards, actions, workflows and integrations.
+
+Customers should not have to manually assemble the internal agent hierarchy.
 
 ## Product identity
 
-AgentMan is the only product and user-facing brand. All source material is consolidated into the AgentMan codebase. Internal source provenance may be retained in engineering records where needed for licensing, attribution, and maintenance, but prior product identities must not appear in the AgentMan interface or product positioning.
+AgentMan is the only product and user-facing brand. All source material is consolidated under this identity. Source provenance and licensing are handled in engineering records, not product positioning.
 
-## Platform responsibilities
+## Architecture
 
-AgentMan owns:
-- Identity, users, workspaces, and tenant boundaries
-- Agent manifests, immutable versions, and registry
-- Capability contracts, discovery, and composition
-- Execution jobs, workers, and runtime policies
-- Tool connections, secrets, and approvals
-- Evaluation profiles, runs, and evidence
-- Experience, memory, learning, and governed evolution
-- Audit history, observability, and application UI
+- Vercel hosts the Next.js company workspace and suitable request/response APIs.
+- Supabase provides cloud authentication, PostgreSQL, Row Level Security, storage, realtime and durable queue primitives.
+- Go is the primary runtime and orchestration language.
+- A Go Enterprise Node runs inside customer networks for private data access, local models and on-premises execution.
+- Rust remains optional for isolated or performance-critical components.
+- Existing model orchestration, model routing, provider and offline-runtime concepts are reused behind provider-neutral contracts.
 
-## Consolidation approach
+See `docs/HYBRID_PLATFORM_ARCHITECTURE.md` and `docs/SOURCE_FOUNDATION_AUDIT.md`.
 
-Use the uploaded source archives as the implementation basis:
-- Reuse the existing Python backend foundations for identity, authorization, agent registry, execution, evaluation, enterprise context, and audit.
-- Reuse the existing TypeScript application modules for conversational intent handling, dynamic UI, model routing, tool discovery, and run timelines.
-- Reuse the existing Go capability modules for capability contracts, registry, experience, memory, learning, fitness, and evolution.
+## Product lifecycle
 
-These are source-code areas, not separate products or runtime authorities. Consolidate them behind AgentMan contracts and avoid duplicate registries, databases, permission systems, or execution authorities.
+1. User signs in.
+2. User creates a company and becomes its owner.
+3. User selects departments.
+4. AgentMan designs a company-specific workforce.
+5. The factory creates agent hierarchies and capability bindings.
+6. AgentMan proposes data structures, actions, workflows, dashboards and integrations.
+7. Generated artifacts are validated and presented for review.
+8. The company approves provisioning and activation.
+9. Agents execute through the cloud runtime or an authorized Enterprise Node.
+10. Runs are observed, evaluated and retained as evidence.
+11. Learning proposes immutable candidate versions; promotion requires evaluation and approval.
 
-## First vertical slice
+## Current repository milestone
 
-1. User enters a goal in the AgentMan chat.
-2. AgentMan interprets the goal and identifies missing information.
-3. AgentMan returns a structured agent specification.
-4. User reviews and saves the draft.
-5. AgentMan registers an immutable agent version.
-6. User runs a bounded test execution.
-7. AgentMan records events, outputs, and evaluation results.
-8. AgentMan proposes evidence-backed improvements; promotion requires evaluation and approval.
-
-## UI milestones
-
-- [x] Claude-inspired conversational shell
-- [x] Workspace navigation for agents, workflows, capabilities, runs, and knowledge
-- [x] Local draft interaction to validate the UI flow
-- [ ] Authenticated backend-for-frontend
-- [ ] Live agent registry and version details
-- [ ] Agent design endpoint and structured manifest review
-- [ ] Test-run console with live events
-- [ ] Evaluation and comparison views
-- [ ] Capability and evolution views
+- [x] Initial Next.js conversational shell.
+- [x] Measured source audit across the supplied archives.
+- [x] First reusable Go capability/experience/memory/learning/registry/evolution packages.
+- [x] Pure TypeScript model catalog and workload router.
+- [x] Initial Supabase company, membership, department and workforce schema.
+- [x] Supabase email-link authentication UI and callback.
+- [x] Company creation and department selection screens connected to Supabase RPCs.
+- [ ] Workforce generation and review service.
+- [ ] Provisioning jobs and durable execution worker.
+- [ ] Department data/action/dashboard templates.
+- [ ] Model provider adapter integration and local node protocol.
+- [ ] Enterprise Node registration, updates and offline recovery.
+- [ ] Production security, operational and deployment validation.
 
 ## Engineering principles
 
-- One authority for identity, tenancy, agent versions, execution, permissions, and audit.
+- One authority for identity, tenancy, permissions, agent versions and audit.
 - Contract-first APIs and versioned schemas.
-- Keep provider secrets and privileged credentials server-side.
-- Treat model output as untrusted input; validate manifests and tool arguments.
-- Use idempotency keys for retried state-changing operations.
+- Tenant identity is derived and checked server-side.
+- All model output, manifests, workflows and tool arguments are untrusted until validated.
+- Use idempotency keys for state-changing operations.
 - Require policy approval for consequential actions.
-- Keep execution isolated, bounded by time/resource limits, and observable.
+- Keep execution bounded, isolated, observable and recoverable.
 - Evolution creates candidate versions; it never silently mutates a published version.
-- Preserve source licensing and required attribution in engineering/legal records.
+- Cloud outage behavior must be explicit and bounded for every on-premises node.
