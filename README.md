@@ -1,45 +1,44 @@
 # AgentMan
 
-AgentMan is a unified workspace for creating, testing, operating, and improving AI agents and intelligent business applications.
+AgentMan is the unified workspace and platform for creating, testing, operating, and improving AI agents and intelligent business applications. AgentMan is the sole product name, brand, repository identity, and canonical namespace.
 
-## Product identity
+## Platform foundations
 
-AgentMan is the only product name and user-facing brand. All imported source code, concepts, and capabilities are consolidated under this product identity.
+The repository now contains the initial consolidated Python/FastAPI backend foundation alongside the Next.js, React, and TypeScript workspace.
 
-## Product capabilities
+Backend foundations migrated into `backend/` include:
+- OIDC authentication, tenant lifecycle, authorization and audit foundations.
+- Declarative agent manifests, immutable registry versions and factory operations.
+- Durable execution jobs, worker dispatch and execution records.
+- Evaluation profiles/runs, candidate generation and promotion controls.
+- Enterprise context, context assembly, experience and learning records.
+- Capability and workflow contracts, model routing and an OpenAI-compatible provider adapter.
+- Encrypted tenant backup/restore and PostgreSQL ingestion/connectors.
 
-- Conversational agent design
-- Agent manifests, immutable versions, and registry
-- Capability composition and reusable skills
-- Bounded agent execution and tool access
-- Workflow orchestration and multi-agent coordination
-- Evaluation, execution evidence, memory, and governed improvement
-- Dynamic interfaces and business application generation
-- Identity, tenant isolation, permissions, audit, and observability
-
-## Current milestone
-
-The initial web workspace is built with Next.js, React, and TypeScript. It includes a Claude-inspired conversational layout, workspace navigation, starter prompts, and a local draft flow.
-
-The current interface is a frontend prototype. It does not yet call a model or execute agents.
-
-## Source consolidation
-
-Existing uploaded source files are the implementation basis. They are being reviewed and consolidated into one AgentMan codebase. Reuse working code where it is safe and maintainable; preserve provenance in engineering notes, not in the user-facing product identity.
+This is a source migration in progress, not a production-readiness claim. The backend still needs dependency-closure review, complete test and schema migration, integration with the web application, CI, and security/deployment validation. Current execution boundaries and limitations remain documented in the backend and architecture notes.
 
 ## Development
+
+Web workspace:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000.
+Backend:
+
+```bash
+cd backend
+python -m pip install -e '.[dev]'
+uvicorn app.main:app --reload
+```
+
+Configure OIDC, database, worker and provider settings using deployment-managed environment variables. Never commit secrets or populated environment files.
 
 ## Architecture principles
 
-- One product identity: AgentMan.
-- One authoritative agent registry, execution lifecycle, permission model, and audit trail.
+- One AgentMan product identity and one authoritative registry, execution lifecycle, permission model, and audit trail.
 - Contract-first integration between the web application and backend.
 - Immutable agent versions and evidence-backed evaluation.
 - Capability learning proposes new versions; it does not silently mutate published behavior.
