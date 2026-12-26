@@ -155,3 +155,21 @@ def test_invalid_validation_does_not_create_artifact(tmp_path: Path) -> None:
     assert_validation_contract(response.json())
     assert response.json()["valid"] is False
     assert client.app.state.workflow_artifacts.list("test-tenant") == []
+
+
+
+def test_validation_grant_is_scoped_to_the_requested_workflow_id(tmp_path: Path) -> None:
+    app = configure_test_access(create_app(str(tmp_path / "resource-scope.sqlite3")))
+    grant = next(
+        policy for policy in app.state.authorization_policies
+        if policy["capability_id"] == "workflow.registry"
+        and policy["actions"] == ["workflow.validate"]
+    )
+    grant["resource_ids"] = ["lead-enrichment"]
+    definition = copy.deepcopy(EXAMPLE)
+    definition["workflow_id"] = "another-workflow"
+    response = TestClient(app).post(
+        "/v1/workflows/validate", json={"definition": definition}
+    )
+    assert response.status_code == 403
+    assert response.json()["detail"]["reason"] == "no_matching_allow_policy"
