@@ -71,3 +71,10 @@ def test_validation_requires_authentication(tmp_path: Path) -> None:
     app = create_app(str(tmp_path / "unauthenticated.sqlite3"))
     response = TestClient(app).post("/v1/workflows/validate", json={"definition": EXAMPLE})
     assert response.status_code in (401, 403)
+
+
+def test_published_validation_response_examples_match_schema() -> None:
+    success = json.loads((ROOT / "examples" / "workflow-validation-success-v1.json").read_text(encoding="utf-8"))
+    failure = json.loads((ROOT / "examples" / "workflow-validation-failure-v1.json").read_text(encoding="utf-8"))
+    RESPONSE_VALIDATOR.validate(success)
+    RESPONSE_VALIDATOR.validate(failure)
