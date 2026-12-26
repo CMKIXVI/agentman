@@ -12,10 +12,28 @@ _SLUG = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
 
 
 def _slug(value: str) -> str:
-    value = re.sub(r"[^a-z0-9]+", "-", value.strip().lower()).strip("-")
-    if not _SLUG.fullmatch(value):
-        raise ValueError("company and department names must produce valid slugs")
-    return value
+    normalized = re.sub(r"[^a-z0-9]+", "-", value.strip().lower()).strip("-")
+    if not _SLUG.fullmatch(normalized):
+        raise ContextValidationError(
+            "company and department names must produce valid 1-to-63-character slugs"
+        )
+    return normalized
+
+
+def normalize_department_names(departments: Any) -> list[tuple[str, str]]:
+    """Validate and normalize department labels before deriving persisted IDs."""
+    if not isinstance(departments, list) or not 1 <= len(departments) <= 30:
+        raise ContextValidationError("provide between 1 and 30 departments")
+    normalized: list[tuple[str, str]] = []
+    for raw_name in departments:
+        if not isinstance(raw_name, str) or not raw_name.strip() or len(raw_name) > 120:
+            raise ContextValidationError("each department name must contain 1 to 120 characters")
+        label = raw_name.strip()
+        normalized.append((_slug(label), label))
+    slugs = [slug for slug, _ in normalized]
+    if len(set(slugs)) != len(slugs):
+        raise ContextValidationError("department names must be unique after normalization")
+    return normalized
 
 
 def _templates(name: str) -> list[dict[str, Any]]:
@@ -55,17 +73,12 @@ def create_company_hierarchy(context, tenant_id: str, actor_id: str, payload: di
     """Create the full generated hierarchy in one SQLite transaction; IDs are tenant-stable."""
     name = payload.get("name")
     industry = payload.get("industry", "")
-    departments = payload.get("departments")
     if not isinstance(name, str) or not name.strip() or len(name) > 120:
         raise ContextValidationError("company name must contain 1 to 120 characters")
     if not isinstance(industry, str) or len(industry) > 120:
         raise ContextValidationError("industry must be at most 120 characters")
-    if not isinstance(departments, list) or not 1 <= len(departments) <= 30:
-        raise ContextValidationError("provide between 1 and 30 departments")
     company_slug = _slug(name)
-    department_slugs = [_slug(x) if isinstance(x, str) else "" for x in departments]
-    if len(set(department_slugs)) != len(department_slugs):
-        raise ContextValidationError("department names must be unique after normalization")
+    departments = normalize_department_names(payload.get("departments"))
     context._validate_actor(actor_id)
     company_id = "company:" + company_slug
     rows: list[dict[str, Any]] = []
@@ -87,9 +100,9 @@ def create_company_hierarchy(context, tenant_id: str, actor_id: str, payload: di
 
     add_entity(company_id, "company", name.strip(), {"slug":company_slug,"industry":industry.strip()})
     generated_agents = 0
-    for dept_slug, raw_name in zip(department_slugs, departments):
+    for dept_slug, raw_name in departments:
         dept_id = f"{company_id}:department:{dept_slug}"
-        add_entity(dept_id, "department", raw_name.strip(), {"slug":dept_slug})
+        add_entity(dept_id, "department", raw_name, {"slug":dept_slug})
         add_link(f"{dept_id}:belongs-to", "belongs_to", dept_id, company_id, {})
         def walk(template: dict[str, Any], parent_id: str | None, department_id: str = dept_id) -> str:
             nonlocal generated_agents
