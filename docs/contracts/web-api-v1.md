@@ -43,6 +43,8 @@ The backend does expose a workflow artifact registry and a durable SQLite-backed
 | Method | Path | Purpose |
 | --- | --- | --- |
 | POST | `/v1/workflows/validate` | Validate graph structure without persistence or capability resolution; returns `{valid, errors}`. |
+
+The validation route requires an authenticated principal with an active tenant and an explicit `workflow.registry` / `workflow.validate` grant scoped to the requested `workflow_id`. Authorization is evaluated before graph validation; a matching deny policy overrides an allow. The route validates structure only and does not check whether pinned capabilities are registered or active.
 | POST | `/v1/workflows` | Validate and register an immutable, tenant-scoped workflow version; capability dependencies are pinned. |
 | GET | `/v1/workflows` | List tenant workflow artifacts (bounded pagination). |
 | GET | `/v1/workflows/{workflow_id}/versions/{version}` | Retrieve an immutable workflow definition and dependency pins. |
