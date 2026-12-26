@@ -122,4 +122,4 @@ The backend includes a tenant-scoped immutable workflow artifact registry and a 
 
 **Runtime scope:** the interpreter currently accepts only `trigger` and `tool` nodes. It is not evidence of conditional, parallel, loop, human-approval or arbitrary-code execution. A pending capability job leaves one node waiting; the resume path expects exactly one waiting node. Workflow runs, checkpoints and append-only events are stored in SQLite, which remains a single-instance development store.
 
-The web UI does not yet contain a connected visual workflow editor. Do not advertise local graph drafts as persisted artifacts or present unsupported node types as executable. The editor must use the same validated graph contract and only mark a workflow saved after the API returns its immutable ID and version.
+The web UI contains a local visual draft editor for the supported trigger/tool graph, but it is not connected to the API. Do not advertise local graph drafts as persisted artifacts or present unsupported node types as executable. The editor must use the same validated graph contract and only mark a workflow saved after the API returns its immutable ID and version.
