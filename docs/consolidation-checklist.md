@@ -20,6 +20,7 @@ Status is intentionally conservative: checked items are limited to foundations d
 - [x] Document the verified workflow artifact, run, resume, reconciliation, event, and capability admission routes in the web/backend contract.
 - [ ] Generate or maintain typed frontend request/response definitions from that contract.
 - [x] Add a narrow same-origin Next.js validation proxy with fixed backend route, bearer forwarding, request/response limits, timeout, and safe error mapping (frontend OIDC token acquisition remains outstanding).
+- [x] Bound streamed proxy responses and request bodies, validate content-length syntax, and cap forwarded bearer-header size.
 - [ ] Add a reusable server-side backend client for the remaining workflow and agent routes.
 - [ ] Add configuration validation for the backend origin and reject unsafe production defaults.
 - [ ] Replace local-only agent draft persistence claims with explicit draft-versus-server-persisted states.
@@ -44,6 +45,7 @@ Status is intentionally conservative: checked items are limited to foundations d
 - [x] Align the local editor JSON field names and sequential success edges with the canonical v1 graph contract; add client-side draft checks.
 - [x] Add a client-side runtime parser for validation responses and a bounded client timeout; malformed responses never set the validated state.
 - [x] Connect the editor's validation action to the same-origin validation proxy; it fails closed until the frontend supplies an OIDC bearer token.
+- [x] Parse validation responses at runtime, apply a client timeout, and add response-schema examples plus backend conformance tests (execution pending).
 - [ ] Connect registration and immutable version retrieval to the editor.
 - [ ] Build graph editing for supported edges and expose only node semantics implemented and tested by the interpreter.
 - [ ] Add end-to-end tests that create a graph, validate it, execute it, and inspect step outcomes.
