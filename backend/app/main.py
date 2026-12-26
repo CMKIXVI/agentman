@@ -93,6 +93,7 @@ from .registry import AgentNotFoundError, AgentRegistry, VersionConflictError
 from .tenant_registry import TenantNotFoundError, TenantRegistry
 from .validation import validate_evaluation_profile, validate_manifest
 from .workflow_artifact_registry import (WorkflowArtifactConflictError, WorkflowArtifactNotFoundError, WorkflowArtifactRegistry, WorkflowArtifactValidationError)
+from .workflow_contract import validate_workflow
 from .workflow_runtime import DurableWorkflowRuntime, WorkflowRunConflict, WorkflowRunNotFound, WorkflowRunActionUnavailable
 from .workflow_recovery import WorkflowRecoveryCoordinator
 from .company_factory import create_company_hierarchy
@@ -723,6 +724,17 @@ def create_app(database_path: str | None = None) -> FastAPI:
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
+
+    @app.post("/v1/workflows/validate")
+    def validate_workflow_definition(
+        request: WorkflowArtifactRequest,
+        principal: Principal = AUTHENTICATED_PRINCIPAL,
+    ) -> dict[str, Any]:
+        """Validate graph structure without resolving capabilities or persisting an artifact."""
+        workflow_id = request.definition.get("workflow_id", "workflow-draft")
+        enforce_authorization(app, principal, "workflow.registry", "workflow.validate", workflow_id)
+        errors = validate_workflow(request.definition)
+        return {"valid": not errors, "errors": errors}
 
     @app.post("/v1/workflows", status_code=status.HTTP_201_CREATED)
     def register_workflow(request: WorkflowArtifactRequest, principal: Principal = AUTHENTICATED_PRINCIPAL) -> dict[str, Any]:
