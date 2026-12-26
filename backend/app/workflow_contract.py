@@ -126,11 +126,10 @@ def validate_workflow(definition: Any) -> list[dict[str, str]]:
             if key in seen_edges:
                 add(path, "Duplicate edges are not allowed")
             seen_edges.add(key)
-            if source in outgoing:
+            if source in outgoing and target in incoming:
                 outgoing[source] += 1
-                adjacency[source].append(target)
-            if target in incoming:
                 incoming[target] += 1
+                adjacency[source].append(target)
 
     if entry_is_valid and incoming[entry] != 0:
         add("entry_node_id", "Entry node cannot have incoming edges")
