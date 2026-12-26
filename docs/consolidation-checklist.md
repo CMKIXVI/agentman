@@ -219,3 +219,13 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Preserve trimmed display labels while using canonical slugs for stable identifiers.
 - [x] Add focused tests for malformed collections, invalid labels, slug collisions, trimming, and the 30-department boundary.
 - [ ] Run focused backend pytest and Ruff; source-level regression coverage is not execution evidence.
+
+
+### Company factory boundary normalization (2026-12-27)
+
+- [x] Reject non-object company hierarchy payloads before reading fields or touching persistence.
+- [x] Validate tenant identity as a non-empty bounded string before database access.
+- [x] Centralize company display-name trimming and stable slug derivation without changing the persisted company:<slug> identifier format.
+- [x] Centralize optional industry type/length validation and trimming.
+- [x] Add regression cases for malformed payload envelopes, tenant identifiers, company names, industry labels, and legacy-compatible slug derivation.
+- [ ] Run focused company-factory pytest and Ruff; committed regression cases are not execution evidence.
