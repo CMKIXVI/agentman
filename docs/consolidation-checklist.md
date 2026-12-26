@@ -130,3 +130,13 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Keep the loopback fallback development-only; test and production require explicit configuration.
 - [x] Add Node contract tests for valid canonical origins, missing configuration, malformed URLs, credentials, path injection, query/fragment injection, and production transport policy.
 - [ ] Execute `npm run test:contracts`, `npm run typecheck`, and `npm run build`; record the resulting Actions run before treating this slice as verified.
+
+
+### Workflow registry same-origin integration (2026-12-26)
+
+- [x] Add a bounded same-origin proxy for tenant-scoped workflow listing and immutable workflow registration; preserve caller bearer identity and fixed backend paths.
+- [x] Add an immutable workflow-version retrieval proxy with encoded path segments and bounded identifiers.
+- [x] Share request/response byte limits, content-length verification, JSON media-type checks, redirect rejection, and upstream timeout across registry proxy operations.
+- [x] Add focused contract tests for canonical pagination and declared-length consistency.
+- [ ] Connect the editor's Save/Register action only after OIDC token acquisition is implemented; do not imply local drafts are persisted.
+- [ ] Execute frontend contract tests, TypeScript typecheck, and production build; record CI run URLs.
