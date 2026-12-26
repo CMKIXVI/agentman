@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import WorkflowStudio from "../components/workflow-studio";
 import {
   Activity, ArrowDown, ArrowUp, Bot, BrainCircuit, Check, ChevronDown,
   CircleHelp, Command, FileText, Folder, LayoutGrid, Library, MessageSquare,
@@ -202,7 +203,7 @@ export default function Home() {
               {section === "Agents" && <button className="primary-action" onClick={newConversation}><Plus size={15} /> Create agent</button>}
             </div>
             {section === "Agents" ? <div className="agent-list">{agents.map((agent) => <article className="agent-row" key={agent.id}><div className="agent-row-icon"><Bot size={19} /></div><div className="agent-row-copy"><strong>{agent.name}</strong><p>{agent.description}</p><small>{agent.created} · {agent.id}</small></div><span className={`agent-status ${agent.status.toLowerCase()}`}>{agent.status}</span><button className="icon-button"><MoreHorizontal size={17} /></button></article>)}</div> :
-              <div className="empty-panel"><div className="empty-icon">{section === "Runs" ? <Activity /> : section === "Capabilities" ? <BrainCircuit /> : section === "Workflows" ? <Workflow /> : <Folder />}</div><h3>{section} will live here</h3><p>{section === "Workflows" ? "Workflow artifacts and run APIs exist in the backend, but this screen is not yet a visual editor and does not save or execute workflows." : "This screen is a prototype placeholder. It does not yet load or mutate backend data."}</p></div>}
+              {section === "Workflows" ? <WorkflowStudio /> : <div className="empty-panel"><div className="empty-icon">{section === "Runs" ? <Activity /> : section === "Capabilities" ? <BrainCircuit /> : <Folder />}</div><h3>{section} will live here</h3><p>This screen is a prototype placeholder. It does not yet load or mutate backend data.</p></div>}}
           </div>
         )}
         {toast && <div className="toast"><Check size={15} /> {toast}</div>}
