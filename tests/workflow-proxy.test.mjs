@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseDeclaredContentLength, matchesDeclaredContentLength } from "../src/lib/http/content-length.ts";
-import { isSafeIdempotencyKey, isSafeWorkflowIdentifier, parseBoundedPagination, workflowForwardHeaders } from "../src/lib/http/workflow-proxy.ts";
+import { isSafeIdempotencyKey, isSafeWorkflowIdentifier, parseBoundedPagination, workflowForwardHeaders } from "../src/lib/http/workflow-guards.ts";
 
 test("workflow registry pagination accepts only canonical bounded integers", () => {
   assert.deepEqual(parseBoundedPagination("50", "0"), { limit: 50, offset: 0 });
