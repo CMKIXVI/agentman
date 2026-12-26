@@ -52,6 +52,10 @@ export default function WorkflowStudio() {
   }), [nodes, workflowId, version, workflowName]);
 
   function addNode(type: NodeType) {
+    if (nodes.length >= 100) {
+      setNotice("The v1 workflow contract supports at most 100 nodes.");
+      return;
+    }
     if (type === "trigger" && nodes.some(node => node.type === "trigger")) {
       setNotice("A workflow has exactly one entry trigger.");
       return;
@@ -77,6 +81,10 @@ export default function WorkflowStudio() {
   }
 
   function removeNode(nodeId: string) {
+    if (nodes.find(node => node.nodeId === nodeId)?.type === "trigger") {
+      setNotice("The entry trigger is required and cannot be removed.");
+      return;
+    }
     setNodes(current => current.filter(node => node.nodeId !== nodeId));
     setNotice("Node removed from the local draft.");
   }
@@ -131,8 +139,8 @@ export default function WorkflowStudio() {
         </label>
       </div>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-        <button className="primary-action" type="button" disabled={nodes.some(node => node.type === "trigger")} onClick={() => addNode("trigger")}>+ Add entry trigger</button>
-        <button className="secondary-action" type="button" onClick={() => addNode("tool")}>+ Add capability step</button>
+        <button className="primary-action" type="button" disabled={nodes.length >= 100 || nodes.some(node => node.type === "trigger")} onClick={() => addNode("trigger")}>+ Add entry trigger</button>
+        <button className="secondary-action" type="button" disabled={nodes.length >= 100} onClick={() => addNode("tool")}>+ Add capability step</button>
         <button className="secondary-action" type="button" onClick={copyDefinition}>Copy contract JSON</button>
       </div>
       <p role="status" aria-live="polite">{notice}</p>
@@ -145,7 +153,7 @@ export default function WorkflowStudio() {
               <div style={{ display: "flex", gap: 6 }}>
                 <button type="button" className="secondary-action" aria-label={`Move ${node.name} up`} disabled={index <= 1} onClick={() => moveNode(index, -1)}>Move up</button>
                 <button type="button" className="secondary-action" aria-label={`Move ${node.name} down`} disabled={index === 0 || index === nodes.length - 1} onClick={() => moveNode(index, 1)}>Move down</button>
-                <button type="button" className="secondary-action" onClick={() => removeNode(node.nodeId)}>Remove</button>
+                <button type="button" className="secondary-action" disabled={node.type === "trigger"} onClick={() => removeNode(node.nodeId)}>Remove</button>
               </div>
             </div>
             <label style={{ display: "grid", gap: 5 }}>
@@ -156,11 +164,11 @@ export default function WorkflowStudio() {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
                 <label style={{ display: "grid", gap: 5 }}>
                   <span>Capability ID</span>
-                  <input value={node.capabilityId} required onChange={event => updateNode(node.nodeId, { capabilityId: event.target.value })} placeholder="registered-capability-id" />
+                  <input value={node.capabilityId} required maxLength={128} onChange={event => updateNode(node.nodeId, { capabilityId: event.target.value })} placeholder="registered-capability-id" />
                 </label>
                 <label style={{ display: "grid", gap: 5 }}>
                   <span>Immutable capability version</span>
-                  <input value={node.capabilityVersion} required onChange={event => updateNode(node.nodeId, { capabilityVersion: event.target.value })} placeholder="1.0.0" />
+                  <input value={node.capabilityVersion} required maxLength={128} onChange={event => updateNode(node.nodeId, { capabilityVersion: event.target.value })} placeholder="1.0.0" />
                 </label>
               </div>
             )}
