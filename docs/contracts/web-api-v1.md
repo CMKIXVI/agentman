@@ -106,3 +106,7 @@ Capability jobs fail closed unless the exact capability version is admitted and 
 - The agent provider path does not provide a general-purpose hostile-code sandbox or production action gateway.
 - Capability handler isolation is a trusted-code boundary, not a sandbox; OS hardening and credential isolation remain deployment responsibilities.
 - The web workspace is still a prototype. Its current local chat and draft interactions must not be represented as live model execution or persisted backend actions.
+
+### Validation response strictness
+
+The browser parser enforces the published response schema, including `additionalProperties: false` at the response and individual error levels. Unknown fields are rejected rather than silently ignored, so backend-only diagnostics cannot accidentally become a browser contract. The same-origin proxy accepts only the `application/json` media type (optionally with parameters), rejects malformed or mismatched declared request lengths, and retains the streaming byte ceiling. These checks are transport hardening; they do not replace OIDC session acquisition or backend authorization.
