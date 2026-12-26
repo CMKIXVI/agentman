@@ -1,7 +1,6 @@
 """Atomic company, department and role-hierarchy generation over Enterprise Context."""
 from __future__ import annotations
 
-import hashlib
 import re
 from typing import Any
 
@@ -92,14 +91,14 @@ def create_company_hierarchy(context, tenant_id: str, actor_id: str, payload: di
         dept_id = f"{company_id}:department:{dept_slug}"
         add_entity(dept_id, "department", raw_name.strip(), {"slug":dept_slug})
         add_link(f"{dept_id}:belongs-to", "belongs_to", dept_id, company_id, {})
-        def walk(template: dict[str, Any], parent_id: str | None) -> str:
+        def walk(template: dict[str, Any], parent_id: str | None, department_id: str = dept_id) -> str:
             nonlocal generated_agents
             role = template["role"]
-            agent_id = f"{dept_id}:agent:{_slug(template['name'])}"
+            agent_id = f"{department_id}:agent:{_slug(template['name'])}"
             add_entity(agent_id, "agent_role", template["name"],
                 {"role":role,"kind":template["kind"],"capabilities":template["capabilities"],
                  "status":"draft","manifest_version":1,"parent_id":parent_id})
-            add_link(f"{agent_id}:in-department", "member_of", agent_id, dept_id, {})
+            add_link(f"{agent_id}:in-department", "member_of", agent_id, department_id, {})
             if parent_id:
                 add_link(f"{agent_id}:reports-to", "reports_to", agent_id, parent_id, {})
             generated_agents += 1
