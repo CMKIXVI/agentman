@@ -2,56 +2,72 @@
 
 import { useMemo, useRef, useState } from "react";
 
+type NodeType = "trigger" | "tool";
 type WorkflowNode = {
-  id: string;
-  type: "trigger" | "tool";
+  nodeId: string;
+  type: NodeType;
   name: string;
-  capabilityId?: string;
-  capabilityVersion?: string;
+  capabilityId: string;
+  capabilityVersion: string;
 };
 
-const createNode = (type: WorkflowNode["type"], index: number): WorkflowNode => ({
-  id: `node-${index}-${type}`,
+const createNode = (type: NodeType, index: number): WorkflowNode => ({
+  nodeId: `node-${index}`,
   type,
   name: type === "trigger" ? "Manual trigger" : "Capability step",
-  ...(type === "tool" ? { capabilityId: "", capabilityVersion: "" } : {})
+  capabilityId: "",
+  capabilityVersion: "",
 });
+
+const workflowIdPattern = /^[a-z0-9][a-z0-9._-]{2,127}$/;
+const semverPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
 export default function WorkflowStudio() {
   const nextNodeId = useRef(2);
   const [nodes, setNodes] = useState<WorkflowNode[]>([createNode("trigger", 1)]);
-  const [notice, setNotice] = useState("Draft only — nothing has been saved or executed.");
+  const [workflowId, setWorkflowId] = useState("untitled-workflow");
+  const [version, setVersion] = useState("0.1.0");
+  const [workflowName, setWorkflowName] = useState("Untitled workflow");
+  const [notice, setNotice] = useState("Local draft only — nothing has been saved or executed.");
+
   const definition = useMemo(() => ({
-    schema_version: "1.0",
-    name: "Untitled workflow",
-    nodes: nodes.map((node, index) => ({
-      id: node.id,
+    workflow_id: workflowId,
+    version,
+    name: workflowName,
+    entry_node_id: nodes.find(node => node.type === "trigger")?.nodeId ?? "",
+    nodes: nodes.map(node => ({
+      node_id: node.nodeId,
       type: node.type,
       name: node.name,
       ...(node.type === "tool" ? {
-        capability: {
-          id: node.capabilityId,
-          version: node.capabilityVersion
-        }
+        capability_ref: `${node.capabilityId.trim()}@${node.capabilityVersion.trim()}`,
+        input: {},
       } : {}),
-      ...(index > 0 ? { after: nodes[index - 1].id } : {})
-    }))
-  }), [nodes]);
+    })),
+    edges: nodes.slice(1).map((node, index) => ({
+      source_node_id: nodes[index].nodeId,
+      target_node_id: node.nodeId,
+      kind: "success" as const,
+    })),
+  }), [nodes, workflowId, version, workflowName]);
 
-  function addNode(type: WorkflowNode["type"]) {
-    const node = createNode(type, nextNodeId.current++);
-    setNodes(current => [...current, node]);
-    setNotice("Draft changed. Save and execution are not connected.");
+  function addNode(type: NodeType) {
+    if (type === "trigger" && nodes.some(node => node.type === "trigger")) {
+      setNotice("A workflow has exactly one entry trigger.");
+      return;
+    }
+    setNodes(current => [...current, createNode(type, nextNodeId.current++)]);
+    setNotice("Draft changed. Server validation and registration are not connected.");
   }
 
-  function updateNode(id: string, patch: Partial<WorkflowNode>) {
-    setNodes(current => current.map(node => node.id === id ? { ...node, ...patch } : node));
-    setNotice("Draft changed. Save and execution are not connected.");
+  function updateNode(nodeId: string, patch: Partial<WorkflowNode>) {
+    setNodes(current => current.map(node => node.nodeId === nodeId ? { ...node, ...patch } : node));
+    setNotice("Draft changed. Server validation and registration are not connected.");
   }
 
   function moveNode(index: number, direction: -1 | 1) {
     const target = index + direction;
-    if (target < 0 || target >= nodes.length) return;
+    if (index <= 0 || target <= 0 || target >= nodes.length) return;
     setNodes(current => {
       const next = [...current];
       [next[index], next[target]] = [next[target], next[index]];
@@ -60,24 +76,39 @@ export default function WorkflowStudio() {
     setNotice("Order changed in this local draft.");
   }
 
-  function removeNode(id: string) {
-    setNodes(current => current.filter(node => node.id !== id));
+  function removeNode(nodeId: string) {
+    setNodes(current => current.filter(node => node.nodeId !== nodeId));
     setNotice("Node removed from the local draft.");
   }
 
-  async function copyDefinition() {
-    const incomplete = nodes.find(node => node.type === "tool" && (!node.capabilityId?.trim() || !node.capabilityVersion?.trim()));
-    if (incomplete) {
-      setNotice('Complete the capability ID and immutable version for "' + incomplete.name + '" before copying the definition.');
-      return;
+  function validateDraft(): string | null {
+    if (!workflowIdPattern.test(workflowId)) return "Workflow ID must be a lowercase identifier (3–128 characters).";
+    if (!semverPattern.test(version)) return "Version must be a semantic version such as 1.0.0.";
+    if (!workflowName.trim() || workflowName.length > 160) return "Workflow name is required (maximum 160 characters).";
+    if (nodes.length === 0 || nodes.length > 100) return "Add between 1 and 100 workflow nodes.";
+    if (nodes[0].type !== "trigger" || nodes.filter(node => node.type === "trigger").length !== 1) {
+      return "The first node must be the workflow's only entry trigger.";
     }
-    if (!nodes.some(node => node.type === "trigger")) {
-      setNotice("Add at least one trigger before copying the workflow definition.");
+    const incomplete = nodes.find(node => node.type === "tool" && (
+      !/^[a-z0-9][a-z0-9._-]{2,127}$/.test(node.capabilityId.trim()) ||
+      !semverPattern.test(node.capabilityVersion.trim())
+    ));
+    if (incomplete) return `Enter a valid capability ID and semantic version for "${incomplete.name}".`;
+    if (nodes.some(node => !node.name.trim() || node.name.length > 160)) {
+      return "Every node needs a name of at most 160 characters.";
+    }
+    return null;
+  }
+
+  async function copyDefinition() {
+    const error = validateDraft();
+    if (error) {
+      setNotice(error);
       return;
     }
     try {
       await navigator.clipboard.writeText(JSON.stringify(definition, null, 2));
-      setNotice("Workflow definition copied as JSON. It has not been registered with the backend.");
+      setNotice("Contract-shaped workflow JSON copied. It is still a local draft, not a registered version.");
     } catch {
       setNotice("Clipboard access was unavailable. Select and copy the JSON preview below.");
     }
@@ -85,41 +116,55 @@ export default function WorkflowStudio() {
 
   return (
     <section aria-label="Workflow editor" style={{ display: "grid", gap: 18 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
+        <label style={{ display: "grid", gap: 5 }}>
+          <span>Workflow name</span>
+          <input value={workflowName} maxLength={160} onChange={event => setWorkflowName(event.target.value)} />
+        </label>
+        <label style={{ display: "grid", gap: 5 }}>
+          <span>Workflow ID</span>
+          <input value={workflowId} maxLength={128} onChange={event => setWorkflowId(event.target.value)} />
+        </label>
+        <label style={{ display: "grid", gap: 5 }}>
+          <span>Immutable version</span>
+          <input value={version} onChange={event => setVersion(event.target.value)} />
+        </label>
+      </div>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
-        <button className="primary-action" type="button" onClick={() => addNode("trigger")}>+ Add trigger</button>
+        <button className="primary-action" type="button" disabled={nodes.some(node => node.type === "trigger")} onClick={() => addNode("trigger")}>+ Add entry trigger</button>
         <button className="secondary-action" type="button" onClick={() => addNode("tool")}>+ Add capability step</button>
-        <button className="secondary-action" type="button" onClick={copyDefinition}>Copy workflow JSON</button>
+        <button className="secondary-action" type="button" onClick={copyDefinition}>Copy contract JSON</button>
       </div>
       <p role="status" aria-live="polite">{notice}</p>
       <div style={{ display: "grid", gap: 12 }}>
-        {nodes.length === 0 && <p>No nodes yet. Add a trigger to begin a draft.</p>}
+        {nodes.length === 0 && <p>No nodes yet. Add an entry trigger to begin a draft.</p>}
         {nodes.map((node, index) => (
-          <article key={node.id} style={{ border: "1px solid var(--border, #d1d5db)", borderRadius: 12, padding: 14, display: "grid", gap: 10 }}>
+          <article key={node.nodeId} style={{ border: "1px solid var(--border, #d1d5db)", borderRadius: 12, padding: 14, display: "grid", gap: 10 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-              <strong>{index + 1}. {node.type === "trigger" ? "Trigger" : "Capability step"}</strong>
+              <strong>{index + 1}. {node.type === "trigger" ? "Entry trigger" : "Capability step"}</strong>
               <div style={{ display: "flex", gap: 6 }}>
-                <button type="button" className="secondary-action" aria-label={`Move ${node.name} up`} disabled={index === 0} onClick={() => moveNode(index, -1)}>Move up</button>
-                <button type="button" className="secondary-action" aria-label={`Move ${node.name} down`} disabled={index === nodes.length - 1} onClick={() => moveNode(index, 1)}>Move down</button>
-                <button type="button" className="secondary-action" onClick={() => removeNode(node.id)}>Remove</button>
+                <button type="button" className="secondary-action" aria-label={`Move ${node.name} up`} disabled={index <= 1} onClick={() => moveNode(index, -1)}>Move up</button>
+                <button type="button" className="secondary-action" aria-label={`Move ${node.name} down`} disabled={index === 0 || index === nodes.length - 1} onClick={() => moveNode(index, 1)}>Move down</button>
+                <button type="button" className="secondary-action" onClick={() => removeNode(node.nodeId)}>Remove</button>
               </div>
             </div>
             <label style={{ display: "grid", gap: 5 }}>
               <span>Node name</span>
-              <input value={node.name} onChange={event => updateNode(node.id, { name: event.target.value })} />
+              <input value={node.name} maxLength={160} onChange={event => updateNode(node.nodeId, { name: event.target.value })} />
             </label>
             {node.type === "tool" && (
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
                 <label style={{ display: "grid", gap: 5 }}>
                   <span>Capability ID</span>
-                  <input value={node.capabilityId ?? ""} required onChange={event => updateNode(node.id, { capabilityId: event.target.value })} placeholder="registered-capability-id" />
+                  <input value={node.capabilityId} required onChange={event => updateNode(node.nodeId, { capabilityId: event.target.value })} placeholder="registered-capability-id" />
                 </label>
                 <label style={{ display: "grid", gap: 5 }}>
-                  <span>Immutable version</span>
-                  <input value={node.capabilityVersion ?? ""} required onChange={event => updateNode(node.id, { capabilityVersion: event.target.value })} placeholder="1.0.0" />
+                  <span>Immutable capability version</span>
+                  <input value={node.capabilityVersion} required onChange={event => updateNode(node.nodeId, { capabilityVersion: event.target.value })} placeholder="1.0.0" />
                 </label>
               </div>
             )}
-            {index < nodes.length - 1 && <p aria-hidden="true">↓ Next step</p>}
+            {index < nodes.length - 1 && <p aria-hidden="true">↓ Success edge to next step</p>}
           </article>
         ))}
       </div>
@@ -127,7 +172,7 @@ export default function WorkflowStudio() {
         <h3>Workflow definition preview</h3>
         <pre style={{ overflowX: "auto", padding: 14, borderRadius: 10, background: "var(--surface-muted, #f3f4f6)", fontSize: 12 }}>{JSON.stringify(definition, null, 2)}</pre>
       </div>
-      <p><strong>Runtime boundary:</strong> this editor only drafts sequential trigger/tool nodes. It does not persist, authorize, or execute them. Capability IDs and versions must be verified against the server before registration. Branching, parallelism, loops and approvals are intentionally not offered.</p>
+      <p><strong>Runtime boundary:</strong> the draft now uses the backend graph contract fields (workflow_id, version, entry_node_id, node_id, capability_ref and success edges). This editor still does not persist, authorize, or execute workflows. Capability IDs and versions are resolved by the server during registration. Branching, joins, loops, parallelism and approvals remain unsupported.</p>
     </section>
   );
 }
