@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  forwardWorkflowRequest, isSafeIdempotencyKey, readWorkflowJson, workflowAuthorization,
+  forwardWorkflowRequest, isSafeIdempotencyKey, isSafeWorkflowIdentifier, readWorkflowJson, workflowAuthorization,
 } from "@/lib/http/workflow-proxy";
 import { workflowApiPath } from "@/lib/http/workflow-path";
 
@@ -17,10 +17,10 @@ export async function POST(request: NextRequest, context: RouteContext) {
   }
   const body = await readWorkflowJson(request);
   if (body instanceof NextResponse) return body;
-  if (!("company_id" in body) || typeof body.company_id !== "string" ||
-      body.company_id.length < 1 || body.company_id.length > 256 ||
+  if (!( "company_id" in body) || typeof body.company_id !== "string" ||
+      !isSafeWorkflowIdentifier(body.company_id) ||
       ("input" in body && (!body.input || typeof body.input !== "object" || Array.isArray(body.input)))) {
-    return NextResponse.json({ detail: "Expected company_id and an optional object input" }, { status: 400 });
+    return NextResponse.json({ detail: "Expected a valid company_id and an optional object input" }, { status: 400 });
   }
   const { workflowId, version } = await context.params;
   let path: string;
