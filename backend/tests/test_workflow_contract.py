@@ -1,4 +1,8 @@
 from copy import deepcopy
+import json
+from pathlib import Path
+
+from jsonschema import Draft202012Validator
 
 import pytest
 
@@ -212,3 +216,21 @@ def test_artifact_registry_semver_pattern_accepts_valid_versions(version):
 @pytest.mark.parametrize("version", ["v1.2.3", "01.2.3", "1.2", "1.2.3\\\\+bad"])
 def test_artifact_registry_semver_pattern_rejects_invalid_versions(version):
     assert _VERSION.fullmatch(version) is None
+
+def test_published_json_schema_is_valid():
+    root = Path(__file__).resolve().parents[2]
+    schema = json.loads((root / "schemas/workflow-graph-v1.schema.json").read_text())
+    Draft202012Validator.check_schema(schema)
+
+
+def test_published_example_matches_json_schema():
+    root = Path(__file__).resolve().parents[2]
+    schema = json.loads((root / "schemas/workflow-graph-v1.schema.json").read_text())
+    example = json.loads((root / "examples/workflow-graph-v1.json").read_text())
+    Draft202012Validator(schema).validate(example)
+
+
+def test_published_example_matches_backend_graph_validator():
+    root = Path(__file__).resolve().parents[2]
+    example = json.loads((root / "examples/workflow-graph-v1.json").read_text())
+    assert validate_workflow(example) == []
