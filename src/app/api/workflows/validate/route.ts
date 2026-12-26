@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { matchesDeclaredContentLength, parseDeclaredContentLength } from "@/lib/http/content-length";
+import { resolveBackendOrigin } from "@/lib/http/backend-origin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,17 +36,6 @@ async function readLimitedText(response: Response, maxBytes: number): Promise<{ 
   }
 }
 
-function backendOrigin(): URL {
-  const configured = process.env.AGENTMAN_API_URL;
-  const raw = configured || (process.env.NODE_ENV === "development" ? "http://127.0.0.1:8000" : "");
-  if (!raw) throw new Error("AGENTMAN_API_URL is not configured");
-  const url = new URL(raw);
-  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
-      (process.env.NODE_ENV === "production" && url.protocol !== "https:")) {
-    throw new Error("AGENTMAN_API_URL must be a safe HTTP(S) backend origin");
-  }
-  return url;
-}
 
 export async function POST(request: NextRequest) {
   const authorization = request.headers.get("authorization");
@@ -110,7 +100,7 @@ export async function POST(request: NextRequest) {
 
   let target: URL;
   try {
-    target = new URL("/v1/workflows/validate", backendOrigin());
+    target = new URL("/v1/workflows/validate", resolveBackendOrigin({ configured: process.env.AGENTMAN_API_URL, nodeEnv: process.env.NODE_ENV }));
   } catch {
     return NextResponse.json({ detail: "Workflow backend is not configured safely" }, { status: 503 });
   }
