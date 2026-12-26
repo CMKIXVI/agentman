@@ -147,6 +147,9 @@ def validate_workflow(definition: Any) -> list[dict[str, str]]:
             add(f"{path}.kind", "Only success edges are supported by this runtime")
         if source == target:
             add(path, "Self-referencing edges are not supported")
+        # Only hash edge identities after both endpoints have passed their
+        # string checks. Malformed JSON values such as arrays and objects are
+        # unhashable in Python and must produce validation errors, not exceptions.
         if isinstance(source, str) and isinstance(target, str):
             key = (source, target, str(kind))
             if key in seen_edges:
