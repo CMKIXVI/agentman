@@ -29,6 +29,8 @@ export default function WorkflowStudio() {
   const [version, setVersion] = useState("0.1.0");
   const [workflowName, setWorkflowName] = useState("Untitled workflow");
   const [notice, setNotice] = useState("Local draft only — nothing has been saved or executed.");
+  const [validationBusy, setValidationBusy] = useState(false);
+  const [serverValidated, setServerValidated] = useState(false);
 
   const definition = useMemo(() => ({
     workflow_id: workflowId,
@@ -60,11 +62,13 @@ export default function WorkflowStudio() {
       setNotice("A workflow has exactly one entry trigger.");
       return;
     }
+    setServerValidated(false);
     setNodes(current => [...current, createNode(type, nextNodeId.current++)]);
     setNotice("Draft changed. Server validation and registration are not connected.");
   }
 
   function updateNode(nodeId: string, patch: Partial<WorkflowNode>) {
+    setServerValidated(false);
     setNodes(current => current.map(node => node.nodeId === nodeId ? { ...node, ...patch } : node));
     setNotice("Draft changed. Server validation and registration are not connected.");
   }
@@ -85,6 +89,7 @@ export default function WorkflowStudio() {
       setNotice("The entry trigger is required and cannot be removed.");
       return;
     }
+    setServerValidated(false);
     setNodes(current => current.filter(node => node.nodeId !== nodeId));
     setNotice("Node removed from the local draft.");
   }
@@ -106,6 +111,46 @@ export default function WorkflowStudio() {
       return "Every node needs a name of at most 160 characters.";
     }
     return null;
+  }
+
+  async function validateWithServer() {
+    const error = validateDraft();
+    if (error) {
+      setServerValidated(false);
+      setNotice(error);
+      return;
+    }
+    setValidationBusy(true);
+    setServerValidated(false);
+    try {
+      const response = await fetch("/api/workflows/validate", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        credentials: "same-origin",
+        cache: "no-store",
+        body: JSON.stringify({ definition }),
+      });
+      const payload: { valid?: boolean; errors?: Array<{ path?: string; message?: string }>; detail?: string } =
+        await response.json();
+      if (!response.ok) {
+        setNotice(payload.detail || (response.status === 401
+          ? "Sign in is required before server validation can run."
+          : `Server validation failed (HTTP ${response.status}).`));
+        return;
+      }
+      if (payload.valid === true && Array.isArray(payload.errors) && payload.errors.length === 0) {
+        setServerValidated(true);
+        setNotice("Server validation passed. This draft is still not registered or executable.");
+      } else {
+        const first = payload.errors?.[0];
+        setNotice(first ? `${first.path || "Workflow"}: ${first.message || "Invalid workflow"}`
+          : "The server rejected this workflow definition.");
+      }
+    } catch {
+      setNotice("Could not reach the workflow validation service. Your local draft is unchanged.");
+    } finally {
+      setValidationBusy(false);
+    }
   }
 
   async function copyDefinition() {
@@ -141,9 +186,12 @@ export default function WorkflowStudio() {
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
         <button className="primary-action" type="button" disabled={nodes.length >= 100 || nodes.some(node => node.type === "trigger")} onClick={() => addNode("trigger")}>+ Add entry trigger</button>
         <button className="secondary-action" type="button" disabled={nodes.length >= 100} onClick={() => addNode("tool")}>+ Add capability step</button>
+        <button className="secondary-action" type="button" onClick={validateWithServer} disabled={validationBusy}>
+          {validationBusy ? "Validating…" : "Validate with server"}
+        </button>
         <button className="secondary-action" type="button" onClick={copyDefinition}>Copy contract JSON</button>
       </div>
-      <p role="status" aria-live="polite">{notice}</p>
+      <p role="status" aria-live="polite">{serverValidated ? "✓ " : ""}{notice}</p>
       <div style={{ display: "grid", gap: 12 }}>
         {nodes.length === 0 && <p>No nodes yet. Add an entry trigger to begin a draft.</p>}
         {nodes.map((node, index) => (
@@ -180,7 +228,7 @@ export default function WorkflowStudio() {
         <h3>Workflow definition preview</h3>
         <pre style={{ overflowX: "auto", padding: 14, borderRadius: 10, background: "var(--surface-muted, #f3f4f6)", fontSize: 12 }}>{JSON.stringify(definition, null, 2)}</pre>
       </div>
-      <p><strong>Runtime boundary:</strong> the draft now uses the backend graph contract fields (workflow_id, version, entry_node_id, node_id, capability_ref and success edges). This editor still does not persist, authorize, or execute workflows. Capability IDs and versions are resolved by the server during registration. Branching, joins, loops, parallelism and approvals remain unsupported.</p>
+      <p><strong>Runtime boundary:</strong> the draft now uses the backend graph contract fields (workflow_id, version, entry_node_id, node_id, capability_ref and success edges). Server validation is connected through the same-origin Next.js API boundary; it does not persist, authorize registration, or execute workflows. Capability IDs and versions are resolved by the server during registration. Branching, joins, loops, parallelism and approvals remain unsupported.</p>
     </section>
   );
 }
