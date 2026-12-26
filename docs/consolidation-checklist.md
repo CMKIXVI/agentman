@@ -186,3 +186,10 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Correct the malformed nested conditional in the workspace section that prevented `tsc --noEmit` from parsing `src/app/page.tsx`.
 - [ ] Confirm the follow-up Actions run completes typecheck and production build after the page fix.
 - [ ] Resolve the 53 Ruff findings reported by the backend lint job; pytest was skipped because lint failed first.
+
+
+### Workflow registration type narrowing (2026-12-27)
+
+- [x] Correct the workflow registry POST handler to narrow the untrusted JSON body to a non-null, non-array object before checking its `definition` property.
+- [x] Keep the definition itself constrained to a non-null JSON object before forwarding to the backend.
+- [ ] Confirm the next Actions run passes TypeScript typechecking and the production build; address any additional compiler findings.
