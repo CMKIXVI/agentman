@@ -130,3 +130,8 @@ The same-origin proxy also exposes `POST /api/workflows/{workflowId}/versions/{v
 ### Workflow proxy identity-header integrity
 
 The same-origin workflow proxy treats the caller's bearer authorization as a protected identity header. Optional upstream extension headers are allowlisted to `Idempotency-Key`; they cannot replace `authorization`, `accept`, host, or forwarding headers. Invalid extension names or values fail before an upstream request is made. The proxy contract tests cover attempted authorization replacement, routing-header injection, malformed idempotency keys, and invalid bearer values.
+
+
+### Same-origin run-scope validation
+
+The Next.js run-detail and event proxies require a canonical `company_id` resource identifier before forwarding. Both use the shared workflow identifier rules (non-empty, at most 256 characters, no path separators, dot segments, or control bytes). Run and event paths are assembled through the shared v1 path builder; query parameters are encoded with `URLSearchParams`. This is input hardening only: the backend remains authoritative for tenant membership and run ownership.
