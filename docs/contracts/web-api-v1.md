@@ -61,7 +61,7 @@ Runtime constraints verified in `backend/app/workflow_runtime.py`:
 - Runs, node checkpoints, resume leases and append-only events are persisted in SQLite. SQLite remains a single-instance development store.
 - Conditional/branching, loop, parallel, human-approval and arbitrary-code nodes are not implied by the presence of graph schemas. Do not expose them as supported editor nodes until runtime semantics and tests prove support.
 
-The frontend now includes a local-only ordered trigger/tool draft editor with capability ID/version fields and a JSON preview. It is not connected to these routes: local editor state remains a draft until a future server integration returns an immutable workflow ID/version. The current draft JSON is not yet asserted to match the backend graph schema.
+The frontend now includes a local-only ordered trigger/tool draft editor with capability ID/version fields and a JSON preview. It is not connected to these routes: local editor state remains a draft until a future server integration returns an immutable workflow ID/version. The editor now emits the same v1 field names as the backend registry contract (`workflow_id`, `version`, `entry_node_id`, `node_id`, `capability_ref`, and `success` edges). The backend's `validate_workflow` function is the authoritative structural and graph validator; the JSON Schema at `schemas/workflow-graph-v1.schema.json` describes the same supported shape. The editor performs only client-side completeness checks. Server-side validation and registration remain disconnected.
 
 ## Capability registry and admission
 
@@ -93,7 +93,7 @@ Capability jobs fail closed unless the exact capability version is admitted and 
 
 ## Known gaps
 
-- No visual workflow editor is connected to the backend.
+- The visual workflow editor emits contract-shaped local drafts but is not connected to backend validation, registration, or execution.
 - Workflow execution currently admits only trigger/tool nodes; richer graph semantics require implementation and tests.
 - SQLite is not a multi-instance production persistence layer.
 - The agent provider path does not provide a general-purpose hostile-code sandbox or production action gateway.
