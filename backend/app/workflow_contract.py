@@ -30,6 +30,10 @@ def validate_workflow(definition: Any) -> list[dict[str, str]]:
     if not isinstance(definition, dict):
         return [{"path": "$", "message": "Workflow definition must be an object"}]
 
+    allowed_root = {"workflow_id", "version", "name", "entry_node_id", "nodes", "edges"}
+    for key in sorted(set(definition) - allowed_root):
+        add(str(key), "Unknown workflow property")
+
     workflow_id = definition.get("workflow_id")
     version = definition.get("version")
     if not isinstance(workflow_id, str) or not _ID.fullmatch(workflow_id):
@@ -63,6 +67,9 @@ def validate_workflow(definition: Any) -> list[dict[str, str]]:
             continue
         node_by_id[node_id] = node
         node_type = node.get("type")
+        allowed_node = {"node_id", "type", "name"} | ({"capability_ref", "input"} if node_type == "tool" else set())
+        for key in sorted(set(node) - allowed_node):
+            add(f"{path}.{key}", "Unknown node property")
         if not isinstance(node_type, str) or node_type not in {"trigger", "tool"}:
             add(f"{path}.type", "Only trigger and tool nodes are supported")
         node_name = node.get("name")
@@ -77,8 +84,6 @@ def validate_workflow(definition: Any) -> list[dict[str, str]]:
                 add(f"{path}.input", "Tool input must be an object")
         elif node_type == "trigger" and "capability_ref" in node:
             add(f"{path}.capability_ref", "Trigger nodes cannot declare a capability")
-        if node_type == "trigger" and "input" in node and not isinstance(node["input"], dict):
-            add(f"{path}.input", "Trigger input, when present, must be an object")
 
     entry = definition.get("entry_node_id")
     entry_is_valid = isinstance(entry, str) and entry in node_by_id
@@ -103,6 +108,8 @@ def validate_workflow(definition: Any) -> list[dict[str, str]]:
         if not isinstance(edge, dict):
             add(path, "Edge must be an object")
             continue
+        for key in sorted(set(edge) - {"source_node_id", "target_node_id", "kind"}):
+            add(f"{path}.{key}", "Unknown edge property")
         source, target, kind = (
             edge.get("source_node_id"), edge.get("target_node_id"), edge.get("kind")
         )
