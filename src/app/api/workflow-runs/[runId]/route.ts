@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { forwardWorkflowRequest, isSafeWorkflowIdentifier, workflowAuthorization } from "@/lib/http/workflow-proxy";
+import { workflowApiPath } from "@/lib/http/workflow-path";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,12 +11,15 @@ export async function GET(request: NextRequest, context: RouteContext) {
   if (authorization instanceof NextResponse) return authorization;
   const { runId } = await context.params;
   const companyId = request.nextUrl.searchParams.get("company_id");
-  if (!isSafeWorkflowIdentifier(runId) || !companyId || !isSafeWorkflowIdentifier(companyId)) {
-    return NextResponse.json({ detail: "runId and company_id are required" }, { status: 400 });
+  if (!isSafeWorkflowIdentifier(runId) || !isSafeWorkflowIdentifier(companyId ?? "")) {
+    return NextResponse.json({ detail: "runId and a valid company_id are required" }, { status: 400 });
   }
-  return forwardWorkflowRequest(
-    `/v1/workflow-runs/${encodeURIComponent(runId)}?company_id=${encodeURIComponent(companyId)}`,
-    "GET",
-    authorization,
-  );
+  let path: string;
+  try {
+    path = workflowApiPath("workflow-runs", runId);
+  } catch {
+    return NextResponse.json({ detail: "Invalid run reference" }, { status: 400 });
+  }
+  const query = new URLSearchParams({ company_id: companyId });
+  return forwardWorkflowRequest(`${path}?${query.toString()}`, "GET", authorization);
 }
