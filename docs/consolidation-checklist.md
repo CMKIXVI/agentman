@@ -160,3 +160,12 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Add contract tests for authorization override attempts, routing-header injection, malformed idempotency keys, and invalid bearer values.
 - [x] Document the protected identity-header contract.
 - [ ] Execute `npm run test:contracts`, `npm run typecheck`, and `npm run build`; record completed CI run URLs before treating this slice as verified.
+
+
+### Workflow run tenant-scope boundary (2026-12-27)
+
+- [x] Apply the shared resource-identifier policy to `company_id` on run creation, run retrieval, and event retrieval before forwarding.
+- [x] Build run-detail paths with the shared v1 workflow path builder instead of manual string interpolation.
+- [x] Reject unsafe run IDs and company IDs at the event route boundary; encode scope and pagination query parameters with `URLSearchParams`.
+- [x] Exercise literal newline, tab, NUL, and DEL bytes in the workflow path builder regression suite.
+- [ ] Execute the frontend contract suite, TypeScript typecheck, and production build; record completed CI results before treating this change as verified.
