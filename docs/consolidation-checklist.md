@@ -94,4 +94,5 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Centralize canonical decimal `Content-Length` parsing for the workflow validation proxy; distinguish absent, valid, and invalid values.
 - [x] Add Node contract tests for zero, positive, padded, signed, fractional, malformed, duplicate-looking, and unsafe-integer values.
 - [x] Release the inbound request stream reader lock after bounded body collection.
+- [x] Reject upstream responses whose declared `Content-Length` differs from the number of bytes consumed; cover matching, mismatching, absent, invalid, and unsafe actual byte counts.
 - [ ] Verify proxy behavior and all frontend checks in GitHub Actions before marking this slice fully verified.
