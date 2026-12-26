@@ -66,6 +66,15 @@ export default function WorkflowStudio() {
   }
 
   async function copyDefinition() {
+    const incomplete = nodes.find(node => node.type === "tool" && (!node.capabilityId?.trim() || !node.capabilityVersion?.trim()));
+    if (incomplete) {
+      setNotice('Complete the capability ID and immutable version for "' + incomplete.name + '" before copying the definition.');
+      return;
+    }
+    if (!nodes.some(node => node.type === "trigger")) {
+      setNotice("Add at least one trigger before copying the workflow definition.");
+      return;
+    }
     try {
       await navigator.clipboard.writeText(JSON.stringify(definition, null, 2));
       setNotice("Workflow definition copied as JSON. It has not been registered with the backend.");
@@ -102,11 +111,11 @@ export default function WorkflowStudio() {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
                 <label style={{ display: "grid", gap: 5 }}>
                   <span>Capability ID</span>
-                  <input value={node.capabilityId ?? ""} onChange={event => updateNode(node.id, { capabilityId: event.target.value })} placeholder="registered-capability-id" />
+                  <input value={node.capabilityId ?? ""} required onChange={event => updateNode(node.id, { capabilityId: event.target.value })} placeholder="registered-capability-id" />
                 </label>
                 <label style={{ display: "grid", gap: 5 }}>
                   <span>Immutable version</span>
-                  <input value={node.capabilityVersion ?? ""} onChange={event => updateNode(node.id, { capabilityVersion: event.target.value })} placeholder="1.0.0" />
+                  <input value={node.capabilityVersion ?? ""} required onChange={event => updateNode(node.id, { capabilityVersion: event.target.value })} placeholder="1.0.0" />
                 </label>
               </div>
             )}
