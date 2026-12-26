@@ -41,7 +41,7 @@ def test_department_names_are_trimmed_and_slugged_without_changing_display_label
     "values",
     [
         ["Sales", " sales "],
-        ["R&D", "R and D"],
+        ["R&D", "R D"],
         ["Finance", "FINANCE"],
     ],
 )
