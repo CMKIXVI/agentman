@@ -193,3 +193,11 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Correct the workflow registry POST handler to narrow the untrusted JSON body to a non-null, non-array object before checking its `definition` property.
 - [x] Keep the definition itself constrained to a non-null JSON object before forwarding to the backend.
 - [ ] Confirm the next Actions run passes TypeScript typechecking and the production build; address any additional compiler findings.
+
+
+### Backend lint correctness fixes (2026-12-27)
+
+- [x] Capture the department identifier as a default argument in recursive company-role traversal so each generated role remains bound to its department.
+- [x] Remove unused company-factory and admission-service bindings while retaining lifecycle resolution and registry existence checks.
+- [x] Replace the broad `Exception` assertion in the agent-factory tenant-isolation test with the registry's specific `AgentNotFoundError` contract.
+- [ ] Re-run Ruff and the complete pytest suite; other lint findings remain and may still block backend tests.
