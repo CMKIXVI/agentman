@@ -126,9 +126,10 @@ export async function POST(request: NextRequest) {
     });
     const contentType = upstream.headers.get("content-type") || "";
     const rawResponseLength = upstream.headers.get("content-length");
-    const responseLength = parseContentLength(rawResponseLength);
+    const parsedResponseLength = parseDeclaredContentLength(rawResponseLength);
+    const responseLength = parsedResponseLength.kind === "valid" ? parsedResponseLength.bytes : null;
     if (!/^application\/json(?:\s*;|$)/i.test(contentType.trim()) ||
-        (rawResponseLength !== null && responseLength === null) ||
+        (parsedResponseLength.kind === "invalid") ||
         (responseLength !== null && responseLength > MAX_RESPONSE_BYTES)) {
       return NextResponse.json({ detail: "Workflow backend returned an unsupported response" }, { status: 502 });
     }
