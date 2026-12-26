@@ -23,7 +23,7 @@ def test_validate_accepts_canonical_workflow_without_persisting(tmp_path: Path) 
     response = client.post("/v1/workflows/validate", json={"definition": EXAMPLE})
     assert response.status_code == 200
     assert response.json() == {"valid": True, "errors": []}
-    assert client.get("/v1/workflows").json()["items"] == []
+    assert client.app.state.workflow_artifacts.list("test-tenant") == []
 
 
 @pytest.mark.parametrize(
