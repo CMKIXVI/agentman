@@ -96,3 +96,10 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Release the inbound request stream reader lock after bounded body collection.
 - [x] Reject upstream responses whose declared `Content-Length` differs from the number of bytes consumed; cover matching, mismatching, absent, invalid, and unsafe actual byte counts.
 - [ ] Verify proxy behavior and all frontend checks in GitHub Actions before marking this slice fully verified.
+
+
+### Migration-branch verification wiring (2026-12-26)
+
+- [x] Trigger the existing backend and frontend CI jobs on pushes to `migration/agentbox-to-agentman`, not only the default branch names and pull requests.
+- [x] Validate successful and invalid live `/v1/workflows/validate` response payloads against the published v1 JSON Schema in backend API tests.
+- [ ] Confirm the migration-branch push produced both CI jobs and record their final results; a configured trigger is not evidence of a passing run.
