@@ -64,7 +64,7 @@ Runtime constraints verified in `backend/app/workflow_runtime.py`:
 
 The structural validation endpoint is authorization-protected (`workflow.registry` / `workflow.validate`) and deliberately does not resolve active capability pins; registration remains the authoritative capability-resolution and persistence boundary. A successful structural validation therefore does not guarantee that a workflow can be registered.
 
-The frontend now includes a local-only ordered trigger/tool draft editor with capability ID/version fields and a JSON preview. It is not connected to these routes: local editor state remains a draft until a future server integration returns an immutable workflow ID/version. The editor now emits the same v1 field names as the backend registry contract (`workflow_id`, `version`, `entry_node_id`, `node_id`, `capability_ref`, and `success` edges). The backend's `validate_workflow` function is the authoritative structural and graph validator; the JSON Schema at `schemas/workflow-graph-v1.schema.json` describes the same supported shape. The editor performs only client-side completeness checks. Server-side validation and registration remain disconnected.
+The frontend includes an ordered trigger/tool draft editor and a same-origin Next.js validation proxy at `POST /api/workflows/validate`. The proxy forwards only a caller-provided OIDC bearer token to the fixed backend validation route; it never accepts a backend URL from the browser or uses a shared service credential. The editor invokes this proxy, but the workspace does not yet implement OIDC sign-in/token acquisition, so validation returns an authentication-required response until a trusted frontend session supplies the bearer token. Validation remains non-persistent; local editor state remains a draft until registration returns an immutable workflow ID/version. The editor now emits the same v1 field names as the backend registry contract (`workflow_id`, `version`, `entry_node_id`, `node_id`, `capability_ref`, and `success` edges). The backend's `validate_workflow` function is the authoritative structural and graph validator; the JSON Schema at `schemas/workflow-graph-v1.schema.json` describes the same supported shape. The editor performs only client-side completeness checks. Server-side validation and registration remain disconnected.
 
 ## Capability registry and admission
 
@@ -84,7 +84,7 @@ Capability jobs fail closed unless the exact capability version is admitted and 
 ## Frontend integration rules
 
 1. Keep the backend origin in a server-controlled environment setting. Do not hard-code a production host.
-2. Route privileged requests through Next.js server handlers or another trusted backend-for-frontend boundary. Never put OIDC client secrets, provider keys, database credentials or secret-broker credentials in client bundles.
+2. Route privileged requests through Next.js server handlers or another trusted backend-for-frontend boundary. The workflow validation proxy forwards only the incoming bearer token to a fixed server-configured backend route. Never put OIDC client secrets, provider keys, database credentials or secret-broker credentials in client bundles.
 3. Treat response bodies as untrusted. Validate status codes and parse errors without rendering raw stack traces or secrets.
 4. Preserve immutable identifiers and version numbers returned by the API. Do not manufacture version IDs in the browser.
 5. Send a fresh idempotency key for a new execution intent and reuse it only when retrying that same intent.
@@ -96,7 +96,7 @@ Capability jobs fail closed unless the exact capability version is admitted and 
 
 ## Known gaps
 
-- The visual workflow editor emits contract-shaped local drafts but is not connected to backend validation, registration, or execution.
+- The visual workflow editor can call the same-origin validation proxy, but authenticated validation remains unavailable until frontend OIDC session/token integration is implemented. Registration, version retrieval, run creation and event inspection are not yet connected.
 - Workflow execution currently admits only trigger/tool nodes; richer graph semantics require implementation and tests.
 - SQLite is not a multi-instance production persistence layer.
 - The agent provider path does not provide a general-purpose hostile-code sandbox or production action gateway.
