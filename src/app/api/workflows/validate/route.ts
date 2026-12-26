@@ -6,6 +6,40 @@ export const dynamic = "force-dynamic";
 const MAX_REQUEST_BYTES = 256 * 1024;
 const MAX_RESPONSE_BYTES = 256 * 1024;
 const TIMEOUT_MS = 10_000;
+const MAX_AUTHORIZATION_CHARS = 8_192;
+
+function parseContentLength(value: string | null): number | null {
+  if (value === null) return null;
+  if (!/^(0|[1-9]\\d*)$/.test(value)) return null;
+  const length = Number(value);
+  return Number.isSafeInteger(length) ? length : null;
+}
+
+async function readLimitedText(response: Response, maxBytes: number): Promise<string | null> {
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let totalBytes = 0;
+  let text = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    return text + decoder.decode();
+  } catch {
+    await reader.cancel().catch(() => undefined);
+    return null;
+  } finally {
+    reader.releaseLock();
+  }
+}
 
 function backendOrigin(): URL {
   const configured = process.env.AGENTMAN_API_URL;
@@ -29,8 +63,12 @@ export async function POST(request: NextRequest) {
   if (!contentType.toLowerCase().includes("application/json")) {
     return NextResponse.json({ detail: "Content-Type must be application/json" }, { status: 415 });
   }
-  const declaredLength = Number(request.headers.get("content-length") || "0");
-  if (!Number.isFinite(declaredLength) || declaredLength > MAX_REQUEST_BYTES) {
+  const rawLength = request.headers.get("content-length");
+  const declaredLength = parseContentLength(rawLength);
+  if ((rawLength !== null && declaredLength === null)) {
+    return NextResponse.json({ detail: "Content-Length is invalid" }, { status: 400 });
+  }
+  if (declaredLength !== null && declaredLength > MAX_REQUEST_BYTES) {
     return NextResponse.json({ detail: "Workflow validation request is too large" }, { status: 413 });
   }
 
@@ -85,12 +123,15 @@ export async function POST(request: NextRequest) {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     const contentType = upstream.headers.get("content-type") || "";
-    const length = Number(upstream.headers.get("content-length") || "0");
-    if (!contentType.toLowerCase().includes("application/json") || length > MAX_RESPONSE_BYTES) {
+    const rawResponseLength = upstream.headers.get("content-length");
+    const responseLength = parseContentLength(rawResponseLength);
+    if (!contentType.toLowerCase().includes("application/json") ||
+        (rawResponseLength !== null && responseLength === null) ||
+        (responseLength !== null && responseLength > MAX_RESPONSE_BYTES)) {
       return NextResponse.json({ detail: "Workflow backend returned an unsupported response" }, { status: 502 });
     }
-    const responseBody = await upstream.text();
-    if (new TextEncoder().encode(responseBody).byteLength > MAX_RESPONSE_BYTES) {
+    const responseBody = await readLimitedText(upstream, MAX_RESPONSE_BYTES);
+    if (responseBody === null) {
       return NextResponse.json({ detail: "Workflow backend response exceeded the size limit" }, { status: 502 });
     }
     try {
