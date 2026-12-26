@@ -112,3 +112,8 @@ Capability jobs fail closed unless the exact capability version is admitted and 
 ### Validation response strictness
 
 The browser parser enforces the published response schema, including `additionalProperties: false` at the response and individual error levels. Unknown fields are rejected rather than silently ignored, so backend-only diagnostics cannot accidentally become a browser contract. The same-origin proxy accepts only the `application/json` media type (optionally with parameters), rejects malformed or mismatched declared request lengths, and retains the streaming byte ceiling. These checks are transport hardening; they do not replace OIDC session acquisition or backend authorization.
+
+
+### Backend origin configuration
+
+The workflow validation proxy resolves `AGENTMAN_API_URL` through a shared server-only origin parser. Configuration must be an absolute HTTP(S) origin, without user information, a path, query, or fragment. Production requires HTTPS. The development-only loopback default is not used in test or production environments. Fixed API paths are appended only after this validation; browsers cannot supply or override the origin.
