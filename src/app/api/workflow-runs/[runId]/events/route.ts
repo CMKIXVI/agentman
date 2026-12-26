@@ -15,7 +15,8 @@ export async function GET(request: NextRequest, context: RouteContext) {
     request.nextUrl.searchParams.get("limit") ?? "200",
     request.nextUrl.searchParams.get("offset") ?? "0",
   );
-  if (!isSafeWorkflowIdentifier(runId) || !isSafeWorkflowIdentifier(companyId ?? "") || !pagination) {
+  if (!isSafeWorkflowIdentifier(runId) || companyId === null ||
+      !isSafeWorkflowIdentifier(companyId) || !pagination) {
     return NextResponse.json({ detail: "runId, company_id, and valid pagination are required" }, { status: 400 });
   }
   let path: string;
