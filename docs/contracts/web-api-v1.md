@@ -140,3 +140,8 @@ The Next.js run-detail and event proxies require a canonical `company_id` resour
 ### Pure workflow request guards
 
 Header construction, identifier validation, idempotency-key validation, and bounded pagination parsing live in `src/lib/http/workflow-guards.ts`. This module has no Next.js dependency, so its deterministic contract tests can run directly under Node. The server-only proxy imports and re-exports the same functions to preserve existing route imports while keeping framework types out of pure guard tests.
+
+
+### Contract test and typecheck findings (2026-12-27)
+
+GitHub Actions run 183 executed all 46 frontend contract tests successfully after the pure guards were separated from the Next.js proxy. TypeScript checking then exposed a pre-existing malformed nested conditional in `src/app/page.tsx`; the workflow workspace section was corrected in the migration branch. The same run's backend lint step reported 53 Ruff findings and skipped pytest; these remain an explicit backend verification blocker.
