@@ -125,3 +125,8 @@ The Next.js server exposes `GET/POST /api/workflows` and `GET /api/workflows/{wo
 
 
 The same-origin proxy also exposes `POST /api/workflows/{workflowId}/versions/{version}/runs`, `GET /api/workflow-runs/{runId}?company_id=..., and `GET /api/workflow-runs/{runId}/events?company_id=...&limit=.... Run creation requires a bounded `Idempotency-Key` and an explicit company ID; read operations require both run ID and company ID. These routes forward the caller bearer token and preserve backend tenant/principal authorization. The proxy does not accept browser-supplied backend origins, does not mint identity claims, and does not replace backend authorization.
+
+
+### Workflow proxy identity-header integrity
+
+The same-origin workflow proxy treats the caller's bearer authorization as a protected identity header. Optional upstream extension headers are allowlisted to `Idempotency-Key`; they cannot replace `authorization`, `accept`, host, or forwarding headers. Invalid extension names or values fail before an upstream request is made. The proxy contract tests cover attempted authorization replacement, routing-header injection, malformed idempotency keys, and invalid bearer values.
