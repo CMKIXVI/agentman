@@ -20,6 +20,21 @@ def _slug(value: str) -> str:
     return normalized
 
 
+def normalize_company_name(value: Any) -> tuple[str, str]:
+    """Return the stable company slug and trimmed display label."""
+    if not isinstance(value, str) or not value.strip() or len(value) > 120:
+        raise ContextValidationError("company name must contain 1 to 120 characters")
+    label = value.strip()
+    return _slug(label), label
+
+
+def normalize_industry(value: Any) -> str:
+    """Validate and trim an optional industry label."""
+    if not isinstance(value, str) or len(value) > 120:
+        raise ContextValidationError("industry must be a string of at most 120 characters")
+    return value.strip()
+
+
 def normalize_department_names(departments: Any) -> list[tuple[str, str]]:
     """Validate and normalize department labels before deriving persisted IDs."""
     if not isinstance(departments, list) or not 1 <= len(departments) <= 30:
@@ -71,13 +86,12 @@ def _templates(name: str) -> list[dict[str, Any]]:
 
 def create_company_hierarchy(context, tenant_id: str, actor_id: str, payload: dict[str, Any]) -> dict[str, Any]:
     """Create the full generated hierarchy in one SQLite transaction; IDs are tenant-stable."""
-    name = payload.get("name")
-    industry = payload.get("industry", "")
-    if not isinstance(name, str) or not name.strip() or len(name) > 120:
-        raise ContextValidationError("company name must contain 1 to 120 characters")
-    if not isinstance(industry, str) or len(industry) > 120:
-        raise ContextValidationError("industry must be at most 120 characters")
-    company_slug = _slug(name)
+    if not isinstance(payload, dict):
+        raise ContextValidationError("company hierarchy payload must be an object")
+    if not isinstance(tenant_id, str) or not tenant_id.strip() or len(tenant_id) > 256:
+        raise ContextValidationError("tenant identity must contain 1 to 256 characters")
+    company_slug, company_name = normalize_company_name(payload.get("name"))
+    industry = normalize_industry(payload.get("industry", ""))
     departments = normalize_department_names(payload.get("departments"))
     context._validate_actor(actor_id)
     company_id = "company:" + company_slug
@@ -98,7 +112,7 @@ def create_company_hierarchy(context, tenant_id: str, actor_id: str, payload: di
         context._validate(context._relationship_validator, item, "company hierarchy relationship")
         links.append(item)
 
-    add_entity(company_id, "company", name.strip(), {"slug":company_slug,"industry":industry.strip()})
+    add_entity(company_id, "company", company_name, {"slug":company_slug,"industry":industry})
     generated_agents = 0
     for dept_slug, raw_name in departments:
         dept_id = f"{company_id}:department:{dept_slug}"
@@ -156,7 +170,7 @@ def create_company_hierarchy(context, tenant_id: str, actor_id: str, payload: di
                  digest,now,actor_id))
             context._append_event(db,tenant_id,"context.relationship.created","relationship",
                                   item["relationship_id"],1,actor_id,{"content_hash":digest},observed_at=now)
-    return {"company_id":company_id,"tenant_id":tenant_id,"name":name.strip(),
+    return {"company_id":company_id,"tenant_id":tenant_id,"name":company_name,
             "slug":company_slug,"industry":industry.strip(),"department_count":len(departments),
             "agent_role_count":generated_agents,"entity_count":len(rows),
             "relationship_count":len(links),"created_at":now}
