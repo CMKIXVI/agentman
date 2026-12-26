@@ -107,7 +107,8 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 
 ### Workflow validation authorization coverage (2026-12-26)
 
-- [x] Exercise deny-by-default behavior when no matching workflow validation grant exists.
+- [x] Exercise deny-by-default behavior with an empty policy set and with mismatched grants.
+- [x] Verify a missing workflow ID is authorized against the non-privileged `workflow-draft` resource, not a wildcard.
 - [x] Exercise capability, action, principal, tenant, and resource mismatches at the HTTP boundary.
 - [x] Exercise inactive, invalid-effect, expired, future-dated, and malformed-temporal grants.
 - [x] Verify an explicit deny overrides a matching allow for workflow validation.
