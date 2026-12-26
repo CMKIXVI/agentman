@@ -39,6 +39,8 @@ jobs:
           node-version: "22"
       - name: Install frontend dependencies
         run: npm install
+      - name: Workflow contract tests
+        run: npm run test:contracts
       - name: Typecheck
         run: npm run typecheck
       - name: Build
