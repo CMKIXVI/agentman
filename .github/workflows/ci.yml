@@ -2,7 +2,7 @@ name: AgentMan CI
 
 on:
   push:
-    branches: ["main", "master"]
+    branches: ["main", "master", "migration/agentbox-to-agentman"]
   pull_request:
 
 permissions:
