@@ -88,3 +88,10 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Require the exact `application/json` media type (parameters permitted) at the validation proxy.
 - [x] Reject a declared request `Content-Length` that differs from the streamed byte count.
 - [ ] Execute `npm run test:contracts`, `npm run typecheck`, and `npm run build` in CI and record successful run URLs before treating this slice as verified.
+
+### Shared HTTP length parsing (2026-12-26)
+
+- [x] Centralize canonical decimal `Content-Length` parsing for the workflow validation proxy; distinguish absent, valid, and invalid values.
+- [x] Add Node contract tests for zero, positive, padded, signed, fractional, malformed, duplicate-looking, and unsafe-integer values.
+- [x] Release the inbound request stream reader lock after bounded body collection.
+- [ ] Verify proxy behavior and all frontend checks in GitHub Actions before marking this slice fully verified.
