@@ -55,7 +55,7 @@ function backendOrigin(): URL {
 
 export async function POST(request: NextRequest) {
   const authorization = request.headers.get("authorization");
-  if (!authorization || !/^Bearer\s+\S+$/i.test(authorization)) {
+  if (!authorization || authorization.length > MAX_AUTHORIZATION_CHARS || !/^Bearer\s+\S+$/i.test(authorization)) {
     return NextResponse.json({ detail: "An authenticated bearer session is required" }, { status: 401 });
   }
 
