@@ -20,6 +20,7 @@ Status is intentionally conservative: checked items are limited to foundations d
 - [x] Document the verified workflow artifact, run, resume, reconciliation, event, and capability admission routes in the web/backend contract.
 - [ ] Generate or maintain typed frontend request/response definitions from that contract.
 - [x] Add a narrow same-origin Next.js validation proxy with fixed backend route, bearer forwarding, request/response limits, timeout, and safe error mapping (frontend OIDC token acquisition remains outstanding).
+- [x] Add runtime tests for the browser validation-response parser and run them in the frontend CI job.
 - [x] Bound streamed proxy responses and request bodies, validate content-length syntax, and cap forwarded bearer-header size.
 - [ ] Add a reusable server-side backend client for the remaining workflow and agent routes.
 - [ ] Add configuration validation for the backend origin and reject unsafe production defaults.
