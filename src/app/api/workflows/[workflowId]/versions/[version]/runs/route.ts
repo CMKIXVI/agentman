@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   forwardWorkflowRequest, isSafeIdempotencyKey, readWorkflowJson, workflowAuthorization,
 } from "@/lib/http/workflow-proxy";
+import { workflowApiPath } from "@/lib/http/workflow-path";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,15 +23,11 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ detail: "Expected company_id and an optional object input" }, { status: 400 });
   }
   const { workflowId, version } = await context.params;
-  if (!workflowId || workflowId.length > 256 || workflowId.includes("/") ||
-      !version || version.length > 128 || version.includes("/")) {
+  let path: string;
+  try {
+    path = workflowApiPath("workflows", workflowId, "versions", version, "runs");
+  } catch {
     return NextResponse.json({ detail: "Invalid workflow version reference" }, { status: 400 });
   }
-  return forwardWorkflowRequest(
-    `/v1/workflows/${encodeURIComponent(workflowId)}/versions/${encodeURIComponent(version)}/runs`,
-    "POST",
-    authorization,
-    body,
-    { "Idempotency-Key": key },
-  );
+  return forwardWorkflowRequest(path, "POST", authorization, body, { "Idempotency-Key": key });
 }
