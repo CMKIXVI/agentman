@@ -117,3 +117,8 @@ The browser parser enforces the published response schema, including `additional
 ### Backend origin configuration
 
 The workflow validation proxy resolves `AGENTMAN_API_URL` through a shared server-only origin parser. Configuration must be an absolute HTTP(S) origin, without user information, a path, query, or fragment. Production requires HTTPS. The development-only loopback default is not used in test or production environments. Fixed API paths are appended only after this validation; browsers cannot supply or override the origin.
+
+
+## Same-origin workflow registry proxy
+
+The Next.js server exposes `GET/POST /api/workflows` and `GET /api/workflows/{workflowId}/versions/{version}`. These routes forward only the caller-provided bearer token to fixed FastAPI registry paths. Listing pagination is validated before forwarding; registration accepts only a JSON object containing a workflow definition. Request and response bodies are bounded, JSON media types and declared byte lengths are checked, redirects are rejected, and responses are non-cacheable. These routes do not create an application session or obtain OIDC tokens: until the frontend supplies a verified bearer token, they fail with 401. Registration remains the backend's authoritative immutable-version and capability-pin boundary.
