@@ -1,0 +1,9 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "path": "nodes[1].capability_ref",
+      "message": "Capability reference must include an immutable semantic version."
+    }
+  ]
+}

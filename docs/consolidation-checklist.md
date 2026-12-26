@@ -1,0 +1,153 @@
+# AgentMan consolidation and integration checklist
+
+Status is intentionally conservative: checked items are limited to foundations described in the repository; unchecked items require implementation and verification.
+
+## Identity and repository
+
+- [x] Use `agentman` as the frontend package identity.
+- [x] Establish AgentMan as the canonical product name in the root README.
+- [ ] Inventory every remaining AgentBox identifier, including environment variables, persisted values, event names, schemas, and external URLs.
+- [ ] Classify each legacy identifier as internal-only, persisted, or externally consumed before renaming it.
+- [ ] Add compatibility aliases and explicit migration code for persisted or externally consumed identifiers.
+- [ ] Add tests proving legacy data is either migrated safely or rejected with an actionable error.
+- [ ] Establish one documented canonical namespace for Python packages, Go modules, TypeScript packages, API resources, and event types.
+- [ ] Verify dependency and license provenance before importing additional source trees.
+
+## API and frontend
+
+- [x] Document the currently described agent registry, execution, and evaluation HTTP routes in [the web/backend contract](./contracts/web-api-v1.md).
+- [ ] Generate and check in a versioned OpenAPI snapshot from the actual FastAPI application.
+- [x] Document the verified workflow artifact, run, resume, reconciliation, event, and capability admission routes in the web/backend contract.
+- [ ] Generate or maintain typed frontend request/response definitions from that contract.
+- [x] Add a narrow same-origin Next.js validation proxy with fixed backend route, bearer forwarding, request/response limits, timeout, and safe error mapping (frontend OIDC token acquisition remains outstanding).
+- [x] Add runtime tests for the browser validation-response parser and run them in the frontend CI job.
+- [x] Bound streamed proxy responses and request bodies, validate content-length syntax, and cap forwarded bearer-header size.
+- [ ] Add a reusable server-side backend client for the remaining workflow and agent routes.
+- [ ] Add configuration validation for the backend origin and reject unsafe production defaults.
+- [ ] Replace local-only agent draft persistence claims with explicit draft-versus-server-persisted states.
+- [ ] Connect agent validation and creation to the documented registry endpoints.
+- [ ] Connect execution creation and execution polling using idempotency keys.
+- [ ] Surface authorization, validation, timeout, and provider-unavailable states distinctly.
+- [ ] Add frontend contract tests against a deterministic backend fixture (the repository still has no frontend test runner configured).
+- [ ] Remove prototype copy only after the corresponding backend action is genuinely connected.
+
+## Workflow and capability runtime
+
+- [ ] Inventory existing workflow schemas, runtime modules, recovery logic, and tests before designing new endpoints.
+- [x] Define the v1 workflow graph contract for linear trigger/tool nodes, pinned capability references, object inputs, and success edges; publish JSON Schema and backend validation tests. Branching, joins, loops, parallelism, and approvals remain explicitly unsupported.
+- [x] Reject non-finite numbers, non-string object keys, non-JSON values, and excessive nesting before workflow artifacts are canonicalized or persisted; add focused regression cases.
+- [ ] Validate workflow graphs for missing references, cycles where disallowed, unreachable nodes, and incompatible ports.
+- [ ] Implement a deterministic workflow interpreter with bounded execution and persisted step state.
+- [ ] Add pause, resume, cancellation, retry, timeout, and recovery semantics.
+- [x] Expose workflow artifact registration/version retrieval, execution, resume/reconciliation, and run-inspection APIs in the FastAPI service (see [web/backend contract](./contracts/web-api-v1.md)).
+- [x] Add an authorization-protected structural workflow validation endpoint; it does not resolve capability pins or persist drafts.
+- [ ] Add a server-backed draft/publish lifecycle API; do not treat local editor state as persisted.
+- [x] Add a local visual draft editor for ordered trigger/tool steps with capability ID/version fields and JSON preview; it is explicitly not a graph-contract-complete editor and does not publish or execute.
+- [x] Align the local editor JSON field names and sequential success edges with the canonical v1 graph contract; add client-side draft checks.
+- [x] Add a client-side runtime parser for validation responses and a bounded client timeout; malformed responses never set the validated state.
+- [x] Connect the editor's validation action to the same-origin validation proxy; it fails closed until the frontend supplies an OIDC bearer token.
+- [x] Parse validation responses at runtime, apply a client timeout, and add response-schema examples plus backend conformance tests (execution pending).
+- [ ] Connect registration and immutable version retrieval to the editor.
+- [ ] Build graph editing for supported edges and expose only node semantics implemented and tested by the interpreter.
+- [ ] Add end-to-end tests that create a graph, validate it, execute it, and inspect step outcomes.
+- [ ] Add frontend OIDC session/token integration before enabling authenticated editor actions.
+- [ ] Ensure every capability invocation resolves only to a reviewed server-side handler, never a model-supplied import path.
+
+## YNDRA integration
+
+- [ ] Reconfirm the exact YNDRA source revision and module license from the supplied source archive.
+- [ ] Map YNDRA capability, memory, experience, evaluation, and evolution concepts to AgentMan contracts.
+- [ ] Define a versioned Go-to-AgentMan boundary and explicit error/status mapping.
+- [ ] Define tenant and principal context propagation without forwarding browser-controlled identity claims.
+- [ ] Define deadlines, cancellation, payload limits, and retry/idempotency behavior at the boundary.
+- [ ] Add compatibility tests for capability schema and version translation.
+- [ ] Keep learning/evolution proposals separate from promotion and deployment authority.
+- [ ] Require evaluation evidence and policy approval before promoting evolved capability versions.
+- [ ] Add integration tests for execute, record experience, propose candidate, evaluate, and reject/promote flows.
+
+## Verification and release
+
+- [x] Add a CI workflow foundation to the migration branch.
+- [ ] Run backend dependency installation, lint, and the complete pytest suite.
+- [ ] Run frontend install, typecheck, and production build with a reproducible lockfile.
+- [ ] Run Go tests and static analysis for the integrated YNDRA boundary.
+- [ ] Add API, workflow, and Go integration tests to CI.
+- [x] Add focused backend unit coverage for workflow graph shape, malformed references, unsupported node semantics, reachability, cycles, and graph limits (execution of this new suite is still pending).
+- [ ] Review authentication, tenant isolation, secret handling, audit coverage, and execution isolation.
+- [ ] Verify deployment configuration and migrations in a disposable environment.
+- [ ] Publish a reviewed migration note covering breaking changes and rollback.
+- [ ] Keep the consolidation PR in draft until the required checks and security review are complete.
+
+## Evidence discipline
+
+A checkbox means the repository contains the stated artifact or foundation; it does not imply production readiness. Every completed implementation item must link to its tests or commit and record the exact checks run. Do not mark an item complete based only on a design note or a successful source-tree inspection.
+
+### Validation boundary hardening (2026-12-26)
+
+- [x] Reject unknown fields in browser validation responses and error details; cover both cases in Node contract tests.
+- [x] Require the exact `application/json` media type (parameters permitted) at the validation proxy.
+- [x] Reject a declared request `Content-Length` that differs from the streamed byte count.
+- [ ] Execute `npm run test:contracts`, `npm run typecheck`, and `npm run build` in CI and record successful run URLs before treating this slice as verified.
+
+### Shared HTTP length parsing (2026-12-26)
+
+- [x] Centralize canonical decimal `Content-Length` parsing for the workflow validation proxy; distinguish absent, valid, and invalid values.
+- [x] Add Node contract tests for zero, positive, padded, signed, fractional, malformed, duplicate-looking, and unsafe-integer values.
+- [x] Release the inbound request stream reader lock after bounded body collection.
+- [x] Reject upstream responses whose declared `Content-Length` differs from the number of bytes consumed; cover matching, mismatching, absent, invalid, and unsafe actual byte counts.
+- [ ] Verify proxy behavior and all frontend checks in GitHub Actions before marking this slice fully verified.
+
+
+### Migration-branch verification wiring (2026-12-26)
+
+- [x] Trigger the existing backend and frontend CI jobs on pushes to `migration/agentbox-to-agentman`, not only the default branch names and pull requests.
+- [x] Validate successful and invalid live `/v1/workflows/validate` response payloads against the published v1 JSON Schema in backend API tests.
+- [ ] Confirm the migration-branch push produced both CI jobs and record their final results; a configured trigger is not evidence of a passing run.
+
+
+### Workflow validation authorization coverage (2026-12-26)
+
+- [x] Exercise deny-by-default behavior with an empty policy set and with mismatched grants.
+- [x] Verify a missing workflow ID is authorized against the non-privileged `workflow-draft` resource, not a wildcard.
+- [x] Exercise capability, action, principal, tenant, and resource mismatches at the HTTP boundary.
+- [x] Exercise inactive, invalid-effect, expired, future-dated, and malformed-temporal grants.
+- [x] Verify an explicit deny overrides a matching allow for workflow validation.
+- [x] Verify the validation request envelope rejects unknown properties.
+- [x] Verify invalid drafts remain non-persistent after validation.
+- [ ] Execute the focused pytest module and full backend CI; source-level test additions are not passing-test evidence.
+
+### Active tenant enforcement regression coverage (2026-12-26)
+
+- [x] Verify workflow validation rejects an authenticated principal with no tenant claim (`missing_tenant`).
+- [x] Verify a tenant claim for an unprovisioned tenant is rejected (`tenant_not_provisioned`).
+- [x] Verify suspended and decommissioned tenants cannot use workflow validation (`tenant_inactive`).
+- [ ] Execute the focused pytest module and record the CI run before treating these authorization regressions as verified.
+
+
+### Backend origin configuration hardening (2026-12-26)
+
+- [x] Centralize backend origin parsing in a server-only utility; reject credentials, non-HTTP(S) schemes, path/query/fragment components, and non-HTTPS production origins.
+- [x] Keep the loopback fallback development-only; test and production require explicit configuration.
+- [x] Add Node contract tests for valid canonical origins, missing configuration, malformed URLs, credentials, path injection, query/fragment injection, and production transport policy.
+- [ ] Execute `npm run test:contracts`, `npm run typecheck`, and `npm run build`; record the resulting Actions run before treating this slice as verified.
+
+
+### Workflow registry same-origin integration (2026-12-26)
+
+- [x] Add a bounded same-origin proxy for tenant-scoped workflow listing and immutable workflow registration; preserve caller bearer identity and fixed backend paths.
+- [x] Add an immutable workflow-version retrieval proxy with encoded path segments and bounded identifiers.
+- [x] Share request/response byte limits, content-length verification, JSON media-type checks, redirect rejection, and upstream timeout across registry proxy operations.
+- [x] Add focused contract tests for canonical pagination and declared-length consistency.
+- [ ] Connect the editor's Save/Register action only after OIDC token acquisition is implemented; do not imply local drafts are persisted.
+- [ ] Execute frontend contract tests, TypeScript typecheck, and production build; record CI run URLs.
+
+
+### Workflow execution proxy integration (2026-12-26)
+
+- [x] Add same-origin idempotent workflow run creation forwarding with bounded key syntax and explicit company scope.
+- [x] Add same-origin tenant-scoped run retrieval and append-only event retrieval routes.
+- [x] Validate run/resource path identifiers and event/pagination limits before forwarding.
+- [x] Preserve bearer identity, backend authorization, fixed upstream paths, response limits, timeout, and no-store behavior.
+- [x] Add contract tests for pagination bounds, idempotency-key syntax, resource identifiers, and byte-length consistency.
+- [ ] Connect editor controls to registration and run routes only after a verified OIDC token provider is available.
+- [ ] Execute Node contract tests, TypeScript typecheck, and Next.js production build; record actual CI results.
