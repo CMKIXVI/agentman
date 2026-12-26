@@ -57,7 +57,7 @@ test("workflow proxy rejects identity and routing header overrides", () => {
 });
 
 test("workflow proxy rejects malformed caller authorization before fetch", () => {
-  for (const authorization of ["", "Basic abc", "Bearer ", "Bearer x\\r\\ny", "Bearer " + "x".repeat(8193)]) {
+  for (const authorization of ["", "Basic abc", "Bearer ", "Bearer x\r\ny", "Bearer " + "x".repeat(8193)]) {
     assert.throws(() => workflowForwardHeaders(authorization), TypeError);
   }
 });
