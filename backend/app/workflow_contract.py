@@ -63,7 +63,7 @@ def validate_workflow(definition: Any) -> list[dict[str, str]]:
             continue
         node_by_id[node_id] = node
         node_type = node.get("type")
-        if node_type not in {"trigger", "tool"}:
+        if not isinstance(node_type, str) or node_type not in {"trigger", "tool"}:
             add(f"{path}.type", "Only trigger and tool nodes are supported")
         node_name = node.get("name")
         if not isinstance(node_name, str) or not node_name.strip() or len(node_name) > 160:
@@ -125,7 +125,7 @@ def validate_workflow(definition: Any) -> list[dict[str, str]]:
             if target in incoming:
                 incoming[target] += 1
 
-    if entry in incoming and incoming[entry] != 0:
+    if entry_is_valid and incoming[entry] != 0:
         add("entry_node_id", "Entry node cannot have incoming edges")
     for node_id, node in node_by_id.items():
         if node.get("type") == "trigger" and node_id != entry:
