@@ -19,7 +19,8 @@ Status is intentionally conservative: checked items are limited to foundations d
 - [ ] Generate and check in a versioned OpenAPI snapshot from the actual FastAPI application.
 - [x] Document the verified workflow artifact, run, resume, reconciliation, event, and capability admission routes in the web/backend contract.
 - [ ] Generate or maintain typed frontend request/response definitions from that contract.
-- [x] Add a narrow same-origin Next.js validation proxy with fixed backend route, bearer forwarding, request/response limits, timeout, and safe error mapping (frontend OIDC token acquisition remains outstanding).\n- [ ] Add a reusable server-side backend client for the remaining workflow and agent routes.
+- [x] Add a narrow same-origin Next.js validation proxy with fixed backend route, bearer forwarding, request/response limits, timeout, and safe error mapping (frontend OIDC token acquisition remains outstanding).
+- [ ] Add a reusable server-side backend client for the remaining workflow and agent routes.
 - [ ] Add configuration validation for the backend origin and reject unsafe production defaults.
 - [ ] Replace local-only agent draft persistence claims with explicit draft-versus-server-persisted states.
 - [ ] Connect agent validation and creation to the documented registry endpoints.
@@ -41,9 +42,12 @@ Status is intentionally conservative: checked items are limited to foundations d
 - [ ] Add a server-backed draft/publish lifecycle API; do not treat local editor state as persisted.
 - [x] Add a local visual draft editor for ordered trigger/tool steps with capability ID/version fields and JSON preview; it is explicitly not a graph-contract-complete editor and does not publish or execute.
 - [x] Align the local editor JSON field names and sequential success edges with the canonical v1 graph contract; add client-side draft checks.
-- [x] Connect the editor's validation action to the same-origin validation proxy; it fails closed until the frontend supplies an OIDC bearer token.\n- [ ] Connect registration and immutable version retrieval to the editor.
+- [x] Add a client-side runtime parser for validation responses and a bounded client timeout; malformed responses never set the validated state.
+- [x] Connect the editor's validation action to the same-origin validation proxy; it fails closed until the frontend supplies an OIDC bearer token.
+- [ ] Connect registration and immutable version retrieval to the editor.
 - [ ] Build graph editing for supported edges and expose only node semantics implemented and tested by the interpreter.
-- [ ] Add end-to-end tests that create a graph, validate it, execute it, and inspect step outcomes.\n- [ ] Add frontend OIDC session/token integration before enabling authenticated editor actions.
+- [ ] Add end-to-end tests that create a graph, validate it, execute it, and inspect step outcomes.
+- [ ] Add frontend OIDC session/token integration before enabling authenticated editor actions.
 - [ ] Ensure every capability invocation resolves only to a reviewed server-side handler, never a model-supplied import path.
 
 ## YNDRA integration
