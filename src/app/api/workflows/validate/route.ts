@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { parseDeclaredContentLength } from "@/lib/http/content-length";
+import { matchesDeclaredContentLength, parseDeclaredContentLength } from "@/lib/http/content-length";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,8 +9,8 @@ const MAX_RESPONSE_BYTES = 256 * 1024;
 const TIMEOUT_MS = 10_000;
 const MAX_AUTHORIZATION_CHARS = 8_192;
 
-async function readLimitedText(response: Response, maxBytes: number): Promise<string | null> {
-  if (!response.body) return "";
+async function readLimitedText(response: Response, maxBytes: number): Promise<{ text: string; bytes: number } | null> {
+  if (!response.body) return { text: "", bytes: 0 };
   const reader = response.body.getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true });
   let totalBytes = 0;
@@ -26,7 +26,7 @@ async function readLimitedText(response: Response, maxBytes: number): Promise<st
       }
       text += decoder.decode(value, { stream: true });
     }
-    return text + decoder.decode();
+    return { text: text + decoder.decode(), bytes: totalBytes };
   } catch {
     await reader.cancel().catch(() => undefined);
     return null;
@@ -138,7 +138,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ detail: "Workflow backend response exceeded the size limit" }, { status: 502 });
     }
     try {
-      return NextResponse.json(JSON.parse(responseBody), { status: upstream.status, headers: { "cache-control": "no-store" } });
+      if (!matchesDeclaredContentLength(parsedResponseLength, responseBody.bytes)) {
+        return NextResponse.json({ detail: "Workflow backend response length did not match its header" }, { status: 502 });
+      }
+      return NextResponse.json(JSON.parse(responseBody.text), { status: upstream.status, headers: { "cache-control": "no-store" } });
     } catch {
       return NextResponse.json({ detail: "Workflow backend returned invalid JSON" }, { status: 502 });
     }
