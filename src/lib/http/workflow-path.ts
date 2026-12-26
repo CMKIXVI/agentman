@@ -1,5 +1,4 @@
 const MAX_SEGMENT_LENGTH = 256;
-const SAFE_SEGMENT = /^[^/\\\\\\u0000-\\u001f\\u007f]+$/;
 
 export function workflowApiPath(...segments: string[]): string {
   if (segments.length === 0) throw new TypeError("At least one workflow API path segment is required");
@@ -9,7 +8,9 @@ export function workflowApiPath(...segments: string[]): string {
       segment.length > MAX_SEGMENT_LENGTH ||
       segment === "." ||
       segment === ".." ||
-      !SAFE_SEGMENT.test(segment)
+      segment.includes("/") ||
+      segment.includes("\\") ||
+      /[\u0000-\u001f\u007f]/.test(segment)
     ) {
       throw new TypeError("Workflow API path contains an invalid resource identifier");
     }
