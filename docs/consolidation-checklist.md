@@ -17,6 +17,7 @@ Status is intentionally conservative: checked items are limited to foundations d
 
 - [x] Document the currently described agent registry, execution, and evaluation HTTP routes in [the web/backend contract](./contracts/web-api-v1.md).
 - [ ] Generate and check in a versioned OpenAPI snapshot from the actual FastAPI application.
+- [x] Document the verified workflow artifact, run, resume, reconciliation, event, and capability admission routes in the web/backend contract.
 - [ ] Generate or maintain typed frontend request/response definitions from that contract.
 - [ ] Add a server-side backend client with explicit timeout, cancellation, and safe error mapping.
 - [ ] Add configuration validation for the backend origin and reject unsafe production defaults.
@@ -30,11 +31,12 @@ Status is intentionally conservative: checked items are limited to foundations d
 ## Workflow and capability runtime
 
 - [ ] Inventory existing workflow schemas, runtime modules, recovery logic, and tests before designing new endpoints.
-- [ ] Define a versioned workflow graph contract with typed nodes, edges, inputs, outputs, and failure policy.
+- [ ] Review and finalize the versioned workflow graph contract with typed nodes, edges, inputs, outputs, and failure policy.
 - [ ] Validate workflow graphs for missing references, cycles where disallowed, unreachable nodes, and incompatible ports.
 - [ ] Implement a deterministic workflow interpreter with bounded execution and persisted step state.
 - [ ] Add pause, resume, cancellation, retry, timeout, and recovery semantics.
-- [ ] Expose workflow validation, draft persistence, versioning, execution, and run-inspection APIs.
+- [x] Expose workflow artifact registration/version retrieval, execution, resume/reconciliation, and run-inspection APIs in the FastAPI service (see [web/backend contract](./contracts/web-api-v1.md)).
+- [ ] Add explicit workflow validation and a draft/publish lifecycle API; do not treat local editor state as persisted.
 - [ ] Build the visual editor against the same graph contract; keep the editor's local draft distinct from a published workflow.
 - [ ] Add end-to-end tests that create a graph, validate it, execute it, and inspect step outcomes.
 - [ ] Ensure every capability invocation resolves only to a reviewed server-side handler, never a model-supplied import path.
