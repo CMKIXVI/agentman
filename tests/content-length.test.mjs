@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseDeclaredContentLength } from "../src/lib/http/content-length.ts";
+import { matchesDeclaredContentLength, parseDeclaredContentLength } from "../src/lib/http/content-length.ts";
 
 test("distinguishes an absent Content-Length header", () => {
   assert.deepEqual(parseDeclaredContentLength(null), { kind: "absent" });
@@ -24,5 +24,18 @@ test("rejects unsafe integer lengths", () => {
 test("rejects non-decimal and duplicate-looking values", () => {
   for (const value of ["1, 1", "1;foo=bar", "0x10", "1e3"]) {
     assert.deepEqual(parseDeclaredContentLength(value), { kind: "invalid" }, value);
+  }
+});
+
+test("matches declared lengths against consumed bytes", () => {
+  assert.equal(matchesDeclaredContentLength({ kind: "absent" }, 12), true);
+  assert.equal(matchesDeclaredContentLength({ kind: "valid", bytes: 12 }, 12), true);
+  assert.equal(matchesDeclaredContentLength({ kind: "valid", bytes: 11 }, 12), false);
+  assert.equal(matchesDeclaredContentLength({ kind: "invalid" }, 12), false);
+});
+
+test("rejects invalid actual byte counts", () => {
+  for (const bytes of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.equal(matchesDeclaredContentLength({ kind: "absent" }, bytes), false);
   }
 });
