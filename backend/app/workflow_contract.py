@@ -4,6 +4,7 @@ The first runtime contract deliberately supports linear trigger/tool workflows o
 """
 from __future__ import annotations
 
+import math
 import re
 from typing import Any
 
@@ -29,6 +30,31 @@ def validate_workflow(definition: Any) -> list[dict[str, str]]:
 
     if not isinstance(definition, dict):
         return [{"path": "$", "message": "Workflow definition must be an object"}]
+
+    # Reject Python values that cannot be represented by interoperable JSON before
+    # canonical hashing or persistence. In particular, json.dumps accepts NaN by
+    # default even though it is not valid JSON and downstream validators disagree.
+    def check_json_value(value: Any, path: str, depth: int = 0) -> None:
+        if depth > 32:
+            add(path, "JSON value exceeds the maximum nesting depth of 32")
+        elif value is None or isinstance(value, (str, bool, int)):
+            return
+        elif isinstance(value, float):
+            if not math.isfinite(value):
+                add(path, "Numbers must be finite JSON numbers")
+        elif isinstance(value, list):
+            for index, item in enumerate(value):
+                check_json_value(item, f"{path}[{index}]", depth + 1)
+        elif isinstance(value, dict):
+            for key, item in value.items():
+                if not isinstance(key, str):
+                    add(path, "Object keys must be strings")
+                else:
+                    check_json_value(item, f"{path}.{key}", depth + 1)
+        else:
+            add(path, "Value is not representable in JSON")
+
+    check_json_value(definition, "$")
 
     allowed_root = {"workflow_id", "version", "name", "entry_node_id", "nodes", "edges"}
     for key in sorted(set(definition) - allowed_root):
