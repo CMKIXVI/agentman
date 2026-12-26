@@ -5,7 +5,7 @@ import pytest
 from app.agent_factory import AgentFactoryError, generate_role_agents
 from app.company_factory import create_company_hierarchy
 from app.enterprise_context import EnterpriseContextService
-from app.registry import AgentRegistry, VersionConflictError
+from app.registry import AgentNotFoundError, AgentRegistry
 from app.tenant_registry import TenantRegistry
 
 
@@ -93,12 +93,12 @@ def test_generation_is_idempotent_for_same_company_and_binding(tmp_path):
 def test_agent_versions_are_tenant_isolated(tmp_path):
     context, registry, company = setup(tmp_path)
     result = generate_role_agents(context, registry, "tenant-a", "user-a", company, binding())
-    with pytest.raises(Exception):
+    with pytest.raises(AgentNotFoundError):
         registry.get(result["items"][0]["agent_id"], "1.0.0", "tenant-b")
 
 
 def test_company_without_roles_is_rejected(tmp_path):
-    context, registry, company = setup(tmp_path)
+    context, registry, _company = setup(tmp_path)
     context.create_entity({
         "entity_id": "company:empty", "entity_type": "company", "name": "Empty",
         "description": "", "attributes": {"slug": "empty"},
