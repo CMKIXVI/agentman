@@ -31,14 +31,15 @@ Status is intentionally conservative: checked items are limited to foundations d
 ## Workflow and capability runtime
 
 - [ ] Inventory existing workflow schemas, runtime modules, recovery logic, and tests before designing new endpoints.
-- [ ] Review and finalize the versioned workflow graph contract with typed nodes, edges, inputs, outputs, and failure policy.
+- [x] Define the v1 workflow graph contract for linear trigger/tool nodes, pinned capability references, object inputs, and success edges; publish JSON Schema and backend validation tests. Branching, joins, loops, parallelism, and approvals remain explicitly unsupported.
 - [ ] Validate workflow graphs for missing references, cycles where disallowed, unreachable nodes, and incompatible ports.
 - [ ] Implement a deterministic workflow interpreter with bounded execution and persisted step state.
 - [ ] Add pause, resume, cancellation, retry, timeout, and recovery semantics.
 - [x] Expose workflow artifact registration/version retrieval, execution, resume/reconciliation, and run-inspection APIs in the FastAPI service (see [web/backend contract](./contracts/web-api-v1.md)).
 - [ ] Add explicit workflow validation and a draft/publish lifecycle API; do not treat local editor state as persisted.
 - [x] Add a local visual draft editor for ordered trigger/tool steps with capability ID/version fields and JSON preview; it is explicitly not a graph-contract-complete editor and does not publish or execute.
-- [ ] Align the editor JSON shape with the canonical workflow schema and add server-backed validation, registration, and version retrieval.
+- [x] Align the local editor JSON field names and sequential success edges with the canonical v1 graph contract; add client-side draft checks.
+- [ ] Add server-backed validation, registration, and version retrieval to the editor.
 - [ ] Build graph editing for supported edges and expose only node semantics implemented and tested by the interpreter.
 - [ ] Add end-to-end tests that create a graph, validate it, execute it, and inspect step outcomes.
 - [ ] Ensure every capability invocation resolves only to a reviewed server-side handler, never a model-supplied import path.
@@ -62,6 +63,7 @@ Status is intentionally conservative: checked items are limited to foundations d
 - [ ] Run frontend install, typecheck, and production build with a reproducible lockfile.
 - [ ] Run Go tests and static analysis for the integrated YNDRA boundary.
 - [ ] Add API, workflow, and Go integration tests to CI.
+- [x] Add focused backend unit coverage for workflow graph shape, malformed references, unsupported node semantics, reachability, cycles, and graph limits (execution of this new suite is still pending).
 - [ ] Review authentication, tenant isolation, secret handling, audit coverage, and execution isolation.
 - [ ] Verify deployment configuration and migrations in a disposable environment.
 - [ ] Publish a reviewed migration note covering breaking changes and rollback.
