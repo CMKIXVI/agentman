@@ -3,6 +3,7 @@ from copy import deepcopy
 import pytest
 
 from app.workflow_contract import validate_workflow
+from app.workflow_artifact_registry import _VERSION
 
 
 def valid_workflow():
@@ -202,3 +203,12 @@ def test_rejects_too_many_edges():
         for _ in range(100)
     ]
     assert any("99" in error["message"] for error in validate_workflow(workflow))
+
+@pytest.mark.parametrize("version", ["0.0.0", "1.2.3", "2.0.0-rc.1", "1.2.3+build.7"])
+def test_artifact_registry_semver_pattern_accepts_valid_versions(version):
+    assert _VERSION.fullmatch(version)
+
+
+@pytest.mark.parametrize("version", ["v1.2.3", "01.2.3", "1.2", "1.2.3\\\\+bad"])
+def test_artifact_registry_semver_pattern_rejects_invalid_versions(version):
+    assert _VERSION.fullmatch(version) is None
