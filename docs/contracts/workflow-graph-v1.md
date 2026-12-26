@@ -39,3 +39,15 @@ pinned capability and whether a handler is registered.
 Conditional, loop, parallel, human-approval, arbitrary-code and join semantics are not part of
 v1. They must not be enabled in the UI until runtime behavior, persistence/recovery semantics,
 authorization and tests are implemented together.
+
+
+## Validation response v1
+
+The non-persistent `POST /v1/workflows/validate` endpoint returns a JSON object with
+`valid` and `errors`. Each error has a stable `path` and human-readable `message`.
+The response shape is published in
+[`workflow-validation-response-v1.schema.json`](../../schemas/workflow-validation-response-v1.schema.json).
+A successful HTTP response is not sufficient by itself: clients must verify the response
+shape and the invariant that a valid result has no errors, while an invalid result has
+at least one error. The web client treats malformed or oversized response payloads as
+a protocol failure and never marks the draft as validated.
