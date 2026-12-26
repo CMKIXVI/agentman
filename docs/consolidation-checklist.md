@@ -178,3 +178,11 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Point Node contract tests directly at the pure module, avoiding runtime resolution of `next/server` in a unit test that does not need Next.js.
 - [ ] Confirm the next frontend Actions run passes the complete contract suite, then proceed to typecheck and build.
 - [ ] Resolve the independently observed backend Ruff failure (53 existing lint findings, including import ordering and unused test variables) before treating backend CI as green.
+
+
+### CI findings and workspace parse repair (2026-12-27)
+
+- [x] Separate pure workflow guards from the Next.js proxy; GitHub Actions run 183 reports 46/46 frontend contract tests passing.
+- [x] Correct the malformed nested conditional in the workspace section that prevented `tsc --noEmit` from parsing `src/app/page.tsx`.
+- [ ] Confirm the follow-up Actions run completes typecheck and production build after the page fix.
+- [ ] Resolve the 53 Ruff findings reported by the backend lint job; pytest was skipped because lint failed first.
