@@ -10,7 +10,7 @@ const MAX_AUTHORIZATION_CHARS = 8_192;
 
 function parseContentLength(value: string | null): number | null {
   if (value === null) return null;
-  if (!/^(0|[1-9]\\d*)$/.test(value)) return null;
+  if (!/^(0|[1-9]\d*)$/.test(value)) return null;
   const length = Number(value);
   return Number.isSafeInteger(length) ? length : null;
 }
