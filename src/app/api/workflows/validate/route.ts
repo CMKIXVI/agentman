@@ -25,18 +25,40 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ detail: "An authenticated bearer session is required" }, { status: 401 });
   }
 
+  const contentType = request.headers.get("content-type") || "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    return NextResponse.json({ detail: "Content-Type must be application/json" }, { status: 415 });
+  }
   const declaredLength = Number(request.headers.get("content-length") || "0");
-  if (declaredLength > MAX_REQUEST_BYTES) {
+  if (!Number.isFinite(declaredLength) || declaredLength > MAX_REQUEST_BYTES) {
     return NextResponse.json({ detail: "Workflow validation request is too large" }, { status: 413 });
   }
 
   let body: unknown;
   try {
-    const raw = await request.text();
-    if (new TextEncoder().encode(raw).byteLength > MAX_REQUEST_BYTES) {
-      return NextResponse.json({ detail: "Workflow validation request is too large" }, { status: 413 });
+    if (!request.body) {
+      return NextResponse.json({ detail: "Request body is required" }, { status: 400 });
     }
-    body = JSON.parse(raw);
+    const reader = request.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let totalBytes = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_REQUEST_BYTES) {
+        await reader.cancel();
+        return NextResponse.json({ detail: "Workflow validation request is too large" }, { status: 413 });
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
     if (!body || typeof body !== "object" || Array.isArray(body) ||
         !("definition" in body) || !body.definition || typeof body.definition !== "object" ||
         Array.isArray(body.definition)) {
