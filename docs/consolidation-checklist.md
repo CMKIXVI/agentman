@@ -32,6 +32,7 @@ Status is intentionally conservative: checked items are limited to foundations d
 
 - [ ] Inventory existing workflow schemas, runtime modules, recovery logic, and tests before designing new endpoints.
 - [x] Define the v1 workflow graph contract for linear trigger/tool nodes, pinned capability references, object inputs, and success edges; publish JSON Schema and backend validation tests. Branching, joins, loops, parallelism, and approvals remain explicitly unsupported.
+- [x] Reject non-finite numbers, non-string object keys, non-JSON values, and excessive nesting before workflow artifacts are canonicalized or persisted; add focused regression cases.
 - [ ] Validate workflow graphs for missing references, cycles where disallowed, unreachable nodes, and incompatible ports.
 - [ ] Implement a deterministic workflow interpreter with bounded execution and persisted step state.
 - [ ] Add pause, resume, cancellation, retry, timeout, and recovery semantics.
