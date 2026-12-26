@@ -37,7 +37,8 @@ Status is intentionally conservative: checked items are limited to foundations d
 - [ ] Implement a deterministic workflow interpreter with bounded execution and persisted step state.
 - [ ] Add pause, resume, cancellation, retry, timeout, and recovery semantics.
 - [x] Expose workflow artifact registration/version retrieval, execution, resume/reconciliation, and run-inspection APIs in the FastAPI service (see [web/backend contract](./contracts/web-api-v1.md)).
-- [ ] Add explicit workflow validation and a draft/publish lifecycle API; do not treat local editor state as persisted.
+- [x] Add an authorization-protected structural workflow validation endpoint; it does not resolve capability pins or persist drafts.
+- [ ] Add a server-backed draft/publish lifecycle API; do not treat local editor state as persisted.
 - [x] Add a local visual draft editor for ordered trigger/tool steps with capability ID/version fields and JSON preview; it is explicitly not a graph-contract-complete editor and does not publish or execute.
 - [x] Align the local editor JSON field names and sequential success edges with the canonical v1 graph contract; add client-side draft checks.
 - [ ] Add server-backed validation, registration, and version retrieval to the editor.
