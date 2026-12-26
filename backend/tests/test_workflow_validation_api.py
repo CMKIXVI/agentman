@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
+from jsonschema import Draft202012Validator
 from fastapi.testclient import TestClient
 
 from app.main import create_app
@@ -12,6 +13,8 @@ from auth_helpers import configure_test_access
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = json.loads((ROOT / "examples" / "workflow-graph-v1.json").read_text(encoding="utf-8"))
+RESPONSE_SCHEMA = json.loads((ROOT / "schemas" / "workflow-validation-response-v1.schema.json").read_text(encoding="utf-8"))
+RESPONSE_VALIDATOR = Draft202012Validator(RESPONSE_SCHEMA)
 
 
 def client_for(tmp_path: Path) -> TestClient:
