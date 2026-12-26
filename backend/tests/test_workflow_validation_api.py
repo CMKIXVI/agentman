@@ -201,3 +201,35 @@ def test_missing_workflow_id_uses_non_privileged_draft_resource(tmp_path: Path) 
     )
     assert response.status_code == 403
     assert response.json()["detail"]["reason"] == "no_matching_allow_policy"
+
+@pytest.mark.parametrize(
+    ("tenant_id", "tenant_status", "expected_reason"),
+    [
+        (None, None, "missing_tenant"),
+        ("unprovisioned-tenant", None, "tenant_not_provisioned"),
+        ("test-tenant", "suspended", "tenant_inactive"),
+        ("test-tenant", "decommissioned", "tenant_inactive"),
+    ],
+)
+def test_validation_requires_a_provisioned_active_tenant(
+    tmp_path: Path,
+    tenant_id: str | None,
+    tenant_status: str | None,
+    expected_reason: str,
+) -> None:
+    from app.authentication import require_authenticated_principal
+    from app.principal import Principal
+
+    app = configure_test_access(create_app(str(tmp_path / f"tenant-{expected_reason}.sqlite3")))
+    if tenant_status is not None:
+        app.state.tenants.transition("test-tenant", tenant_status, "test-bootstrap")
+    app.dependency_overrides[require_authenticated_principal] = lambda: Principal(
+        "test-user", "user", tenant_id
+    )
+
+    response = TestClient(app).post(
+        "/v1/workflows/validate", json={"definition": EXAMPLE}
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"]["reason"] == expected_reason
