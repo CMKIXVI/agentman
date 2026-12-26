@@ -1,0 +1,29 @@
+{
+  "workflow_id": "lead-enrichment",
+  "version": "1.0.0",
+  "name": "Lead enrichment",
+  "entry_node_id": "trigger-manual",
+  "nodes": [
+    {
+      "node_id": "trigger-manual",
+      "type": "trigger",
+      "name": "Manual trigger"
+    },
+    {
+      "node_id": "enrich-lead",
+      "type": "tool",
+      "name": "Enrich lead",
+      "capability_ref": "lead-enrichment@1.2.0",
+      "input": {
+        "lead_id": "example-lead"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source_node_id": "trigger-manual",
+      "target_node_id": "enrich-lead",
+      "kind": "success"
+    }
+  ]
+}
