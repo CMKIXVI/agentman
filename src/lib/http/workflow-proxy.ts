@@ -131,3 +131,21 @@ export async function forwardWorkflowRequest(
     return NextResponse.json({ detail: "Workflow backend is unavailable or timed out" }, { status: 502 });
   }
 }
+
+export function parseBoundedPagination(limitRaw: string, offsetRaw: string): { limit: number; offset: number } | null {
+  if (!/^(?:[1-9][0-9]*)$/.test(limitRaw) || !/^(?:0|[1-9][0-9]*)$/.test(offsetRaw)) return null;
+  const limit = Number(limitRaw);
+  const offset = Number(offsetRaw);
+  if (!Number.isSafeInteger(limit) || limit > 100 || !Number.isSafeInteger(offset)) return null;
+  return { limit, offset };
+}
+
+export function isSafeIdempotencyKey(value: string | null): value is string {
+  return value !== null && value.length >= 1 && value.length <= 128 &&
+    /^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(value);
+}
+
+export function isSafeWorkflowIdentifier(value: string): boolean {
+  return value.length >= 1 && value.length <= 256 &&
+    value !== "." && value !== ".." && !/[\/\\\u0000-\u001f]/.test(value);
+}
