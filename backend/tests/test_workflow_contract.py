@@ -268,3 +268,34 @@ def test_accepts_finite_json_numbers_and_nested_objects():
         "labels": ["safe", None, True],
     }
     assert validate_workflow(workflow) == []
+
+
+@pytest.mark.parametrize(
+    ("source", "target"),
+    [
+        ([], "enrich"), ({}, "enrich"), (["start"], "enrich"),
+        ({"node": "start"}, "enrich"), (0, "enrich"), (True, "enrich"),
+        (None, "enrich"), (1.5, "enrich"),
+        ("start", []), ("start", {}), ("start", ["enrich"]),
+        ("start", {"node": "enrich"}), ("start", 0), ("start", False),
+        ("start", None), ("start", 2.5),
+    ],
+)
+def test_unhashable_or_non_string_edge_endpoints_return_errors(source, target):
+    workflow = valid_workflow()
+    workflow["edges"] = [{
+        "source_node_id": source,
+        "target_node_id": target,
+        "kind": "success",
+    }]
+    errors = validate_workflow(workflow)
+    assert errors
+    assert any(error["path"].startswith("edges[0].") for error in errors)
+
+
+@pytest.mark.parametrize("kind", [[], {}, ["success"], {"value": "success"}])
+def test_unhashable_edge_kind_returns_validation_error(kind):
+    workflow = valid_workflow()
+    workflow["edges"][0]["kind"] = kind
+    errors = validate_workflow(workflow)
+    assert any(error["path"] == "edges[0].kind" for error in errors)
