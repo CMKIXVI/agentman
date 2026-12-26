@@ -61,7 +61,7 @@ Runtime constraints verified in `backend/app/workflow_runtime.py`:
 - Runs, node checkpoints, resume leases and append-only events are persisted in SQLite. SQLite remains a single-instance development store.
 - Conditional/branching, loop, parallel, human-approval and arbitrary-code nodes are not implied by the presence of graph schemas. Do not expose them as supported editor nodes until runtime semantics and tests prove support.
 
-The frontend still has no visual graph editor connected to these routes. Local editor state must remain a draft until the server returns an immutable workflow ID/version.
+The frontend now includes a local-only ordered trigger/tool draft editor with capability ID/version fields and a JSON preview. It is not connected to these routes: local editor state remains a draft until a future server integration returns an immutable workflow ID/version. The current draft JSON is not yet asserted to match the backend graph schema.
 
 ## Capability registry and admission
 
