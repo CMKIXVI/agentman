@@ -1,0 +1,158 @@
+"""Versioned workflow graph validation shared by registry and API boundaries.
+
+The first runtime contract deliberately supports linear trigger/tool workflows only.
+"""
+from __future__ import annotations
+
+import re
+from typing import Any
+
+_ID = re.compile(r"^[a-z0-9][a-z0-9._-]{2,127}$")
+_NODE_ID = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$")
+_SEMVER = re.compile(
+    r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
+    r"(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$"
+)
+_CAPABILITY_REF = re.compile(
+    r"^[a-z0-9][a-z0-9._-]{2,127}@(0|[1-9][0-9]*)\."
+    r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
+    r"(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$"
+)
+
+
+def validate_workflow(definition: Any) -> list[dict[str, str]]:
+    """Return stable, actionable validation errors; never execute user-supplied code."""
+    errors: list[dict[str, str]] = []
+
+    def add(path: str, message: str) -> None:
+        errors.append({"path": path, "message": message})
+
+    if not isinstance(definition, dict):
+        return [{"path": "$", "message": "Workflow definition must be an object"}]
+
+    workflow_id = definition.get("workflow_id")
+    version = definition.get("version")
+    if not isinstance(workflow_id, str) or not _ID.fullmatch(workflow_id):
+        add("workflow_id", "Must be a lowercase identifier of 3-128 characters")
+    if not isinstance(version, str) or not _SEMVER.fullmatch(version):
+        add("version", "Must be an immutable semantic version")
+
+    name = definition.get("name")
+    if not isinstance(name, str) or not name.strip() or len(name) > 160:
+        add("name", "Must be a non-empty string of at most 160 characters")
+
+    nodes = definition.get("nodes")
+    if not isinstance(nodes, list) or not nodes:
+        add("nodes", "Must contain at least one node")
+        nodes = []
+    elif len(nodes) > 100:
+        add("nodes", "Must contain no more than 100 nodes")
+
+    node_by_id: dict[str, dict[str, Any]] = {}
+    for index, node in enumerate(nodes):
+        path = f"nodes[{index}]"
+        if not isinstance(node, dict):
+            add(path, "Node must be an object")
+            continue
+        node_id = node.get("node_id")
+        if not isinstance(node_id, str) or not _NODE_ID.fullmatch(node_id):
+            add(f"{path}.node_id", "Must be a valid node identifier")
+            continue
+        if node_id in node_by_id:
+            add(f"{path}.node_id", "Node identifiers must be unique")
+            continue
+        node_by_id[node_id] = node
+        node_type = node.get("type")
+        if node_type not in {"trigger", "tool"}:
+            add(f"{path}.type", "Only trigger and tool nodes are supported")
+        node_name = node.get("name")
+        if not isinstance(node_name, str) or not node_name.strip() or len(node_name) > 160:
+            add(f"{path}.name", "Must be a non-empty string of at most 160 characters")
+        if node_type == "tool":
+            capability_ref = node.get("capability_ref")
+            if not isinstance(capability_ref, str) or not _CAPABILITY_REF.fullmatch(capability_ref):
+                add(f"{path}.capability_ref", "Must pin capability_id@semantic_version")
+            node_input = node.get("input", {})
+            if not isinstance(node_input, dict):
+                add(f"{path}.input", "Tool input must be an object")
+        elif node_type == "trigger" and "capability_ref" in node:
+            add(f"{path}.capability_ref", "Trigger nodes cannot declare a capability")
+        if node_type == "trigger" and "input" in node and not isinstance(node["input"], dict):
+            add(f"{path}.input", "Trigger input, when present, must be an object")
+
+    entry = definition.get("entry_node_id")
+    if not isinstance(entry, str) or entry not in node_by_id:
+        add("entry_node_id", "Must reference an existing node")
+    elif node_by_id[entry].get("type") != "trigger":
+        add("entry_node_id", "The entry node must be a trigger")
+
+    edges = definition.get("edges")
+    if not isinstance(edges, list):
+        add("edges", "Must be an array")
+        edges = []
+    elif len(edges) > 99:
+        add("edges", "Must contain no more than 99 edges")
+
+    incoming: dict[str, int] = {node_id: 0 for node_id in node_by_id}
+    outgoing: dict[str, int] = {node_id: 0 for node_id in node_by_id}
+    seen_edges: set[tuple[str, str, str]] = set()
+    adjacency: dict[str, list[str]] = {node_id: [] for node_id in node_by_id}
+    for index, edge in enumerate(edges):
+        path = f"edges[{index}]"
+        if not isinstance(edge, dict):
+            add(path, "Edge must be an object")
+            continue
+        source, target, kind = (
+            edge.get("source_node_id"), edge.get("target_node_id"), edge.get("kind")
+        )
+        if source not in node_by_id:
+            add(f"{path}.source_node_id", "Must reference an existing node")
+        if target not in node_by_id:
+            add(f"{path}.target_node_id", "Must reference an existing node")
+        if kind != "success":
+            add(f"{path}.kind", "Only success edges are supported by this runtime")
+        if source == target:
+            add(path, "Self-referencing edges are not supported")
+        if isinstance(source, str) and isinstance(target, str):
+            key = (source, target, str(kind))
+            if key in seen_edges:
+                add(path, "Duplicate edges are not allowed")
+            seen_edges.add(key)
+            if source in outgoing:
+                outgoing[source] += 1
+                adjacency[source].append(target)
+            if target in incoming:
+                incoming[target] += 1
+
+    if entry in incoming and incoming[entry] != 0:
+        add("entry_node_id", "Entry node cannot have incoming edges")
+    for node_id, node in node_by_id.items():
+        if node.get("type") == "trigger" and node_id != entry:
+            add(f"nodes.{node_id}.type", "Only the entry node may be a trigger")
+        if incoming[node_id] > 1:
+            add(f"nodes.{node_id}", "Join nodes are not supported")
+        if outgoing[node_id] > 1:
+            add(f"nodes.{node_id}", "Branching nodes are not supported")
+
+    if node_by_id and entry in node_by_id:
+        visited: set[str] = set()
+        active: set[str] = set()
+
+        def visit(node_id: str) -> None:
+            if node_id in active:
+                add("edges", "Workflow graph must be acyclic")
+                return
+            if node_id in visited:
+                return
+            active.add(node_id)
+            for target in adjacency[node_id]:
+                visit(target)
+            active.remove(node_id)
+            visited.add(node_id)
+
+        visit(entry)
+        for node_id in node_by_id:
+            if node_id not in visited:
+                add(f"nodes.{node_id}", "Every node must be reachable from the entry trigger")
+
+    return errors
