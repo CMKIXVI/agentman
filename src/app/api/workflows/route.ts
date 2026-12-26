@@ -24,7 +24,9 @@ export async function POST(request: NextRequest) {
   if (authorization instanceof NextResponse) return authorization;
   const body = await readWorkflowJson(request);
   if (body instanceof NextResponse) return body;
-  if (!("definition" in body) || !body.definition || typeof body.definition !== "object" || Array.isArray(body.definition)) {
+  if (body === null || typeof body !== "object" || Array.isArray(body) ||
+      !("definition" in body) || !body.definition || typeof body.definition !== "object" ||
+      Array.isArray(body.definition)) {
     return NextResponse.json({ detail: "Expected an object containing a workflow definition" }, { status: 400 });
   }
   return forwardWorkflowRequest("/v1/workflows", "POST", authorization, body);
