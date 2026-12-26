@@ -26,12 +26,13 @@ test("rejects dot path segments", () => {
 
 test("rejects slash and backslash path injection", () => {
   assert.throws(() => workflowApiPath("workflows", "a/b"), TypeError);
-  assert.throws(() => workflowApiPath("workflows", "a\\\\b"), TypeError);
+  assert.throws(() => workflowApiPath("workflows", String.raw`a\b`), TypeError);
 });
 
-test("rejects control characters", () => {
-  assert.throws(() => workflowApiPath("workflows", "run\\nnext"), TypeError);
-  assert.throws(() => workflowApiPath("workflows", "run\\u007fnext"), TypeError);
+test("rejects literal newline, tab, null, and DEL control bytes", () => {
+  for (const control of ["\n", "\t", "\u0000", "\u007f"]) {
+    assert.throws(() => workflowApiPath("workflows", `run${control}next`), TypeError);
+  }
 });
 
 test("rejects identifiers beyond the API boundary", () => {
