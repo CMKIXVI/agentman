@@ -81,7 +81,8 @@ def validate_workflow(definition: Any) -> list[dict[str, str]]:
             add(f"{path}.input", "Trigger input, when present, must be an object")
 
     entry = definition.get("entry_node_id")
-    if not isinstance(entry, str) or entry not in node_by_id:
+    entry_is_valid = isinstance(entry, str) and entry in node_by_id
+    if not entry_is_valid:
         add("entry_node_id", "Must reference an existing node")
     elif node_by_id[entry].get("type") != "trigger":
         add("entry_node_id", "The entry node must be a trigger")
@@ -105,9 +106,9 @@ def validate_workflow(definition: Any) -> list[dict[str, str]]:
         source, target, kind = (
             edge.get("source_node_id"), edge.get("target_node_id"), edge.get("kind")
         )
-        if source not in node_by_id:
+        if not isinstance(source, str) or source not in node_by_id:
             add(f"{path}.source_node_id", "Must reference an existing node")
-        if target not in node_by_id:
+        if not isinstance(target, str) or target not in node_by_id:
             add(f"{path}.target_node_id", "Must reference an existing node")
         if kind != "success":
             add(f"{path}.kind", "Only success edges are supported by this runtime")
@@ -134,7 +135,7 @@ def validate_workflow(definition: Any) -> list[dict[str, str]]:
         if outgoing[node_id] > 1:
             add(f"nodes.{node_id}", "Branching nodes are not supported")
 
-    if node_by_id and entry in node_by_id:
+    if node_by_id and entry_is_valid:
         visited: set[str] = set()
         active: set[str] = set()
 
