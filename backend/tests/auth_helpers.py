@@ -57,6 +57,7 @@ def configure_test_access(app):
         ("agent.cognition", "cognition.context.assemble"),
         ("capability.registry", "capability.register"),
         ("capability.registry", "capability.read"),
+        ("workflow.registry", "workflow.validate"),
     ]
     created_at = datetime(2026, 11, 12, tzinfo=UTC).isoformat()
     app.state.authorization_policies = [
