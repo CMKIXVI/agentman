@@ -122,3 +122,11 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Verify a tenant claim for an unprovisioned tenant is rejected (`tenant_not_provisioned`).
 - [x] Verify suspended and decommissioned tenants cannot use workflow validation (`tenant_inactive`).
 - [ ] Execute the focused pytest module and record the CI run before treating these authorization regressions as verified.
+
+
+### Backend origin configuration hardening (2026-12-26)
+
+- [x] Centralize backend origin parsing in a server-only utility; reject credentials, non-HTTP(S) schemes, path/query/fragment components, and non-HTTPS production origins.
+- [x] Keep the loopback fallback development-only; test and production require explicit configuration.
+- [x] Add Node contract tests for valid canonical origins, missing configuration, malformed URLs, credentials, path injection, query/fragment injection, and production transport policy.
+- [ ] Execute `npm run test:contracts`, `npm run typecheck`, and `npm run build`; record the resulting Actions run before treating this slice as verified.
