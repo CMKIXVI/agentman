@@ -4,7 +4,8 @@ AgentMan v1 workflow definitions use a stable, versioned graph envelope. The JSO
 [`workflow-graph-v1.schema.json`](../../schemas/workflow-graph-v1.schema.json); a valid example is
 [`workflow-graph-v1.json`](../../examples/workflow-graph-v1.json). The backend's
 `app.workflow_contract.validate_workflow` performs cross-reference and graph checks that JSON
-Schema cannot express.
+Schema cannot express. Before hashing or persistence, it also rejects non-finite numbers, non-string
+object keys, non-JSON runtime values, and nesting deeper than 32 levels.
 
 ## Required envelope
 
