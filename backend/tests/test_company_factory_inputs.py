@@ -1,0 +1,62 @@
+from __future__ import annotations
+
+import pytest
+
+from app.company_factory import normalize_department_names
+from app.enterprise_context import ContextValidationError
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        None,
+        " ",
+        "",
+        121 * "x",
+        64 * "x",
+        "---",
+        12,
+        {"name": "Sales"},
+    ],
+)
+def test_department_names_reject_invalid_values(value):
+    with pytest.raises(ContextValidationError):
+        normalize_department_names([value])
+
+
+@pytest.mark.parametrize("value", [None, [], (), "Sales", [None], [1], ["Sales", " "]])
+def test_department_collection_requires_one_to_thirty_nonempty_strings(value):
+    with pytest.raises(ContextValidationError):
+        normalize_department_names(value)
+
+
+def test_department_names_are_trimmed_and_slugged_without_changing_display_labels():
+    assert normalize_department_names(["  Customer Support  ", "R&D"]) == [
+        ("customer-support", "Customer Support"),
+        ("r-d", "R&D"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        ["Sales", " sales "],
+        ["R&D", "R and D"],
+        ["Finance", "FINANCE"],
+    ],
+)
+def test_department_names_reject_collisions_after_slug_normalization(values):
+    with pytest.raises(ContextValidationError, match="unique after normalization"):
+        normalize_department_names(values)
+
+
+def test_department_names_allow_thirty_distinct_entries():
+    values = [f"Department {index}" for index in range(30)]
+    result = normalize_department_names(values)
+    assert len(result) == 30
+    assert result[0] == ("department-0", "Department 0")
+
+
+def test_department_names_reject_more_than_thirty_entries():
+    with pytest.raises(ContextValidationError, match="between 1 and 30"):
+        normalize_department_names([f"Department {index}" for index in range(31)])
