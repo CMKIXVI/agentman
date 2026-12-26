@@ -169,3 +169,12 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Reject unsafe run IDs and company IDs at the event route boundary; encode scope and pagination query parameters with `URLSearchParams`.
 - [x] Exercise literal newline, tab, NUL, and DEL bytes in the workflow path builder regression suite.
 - [ ] Execute the frontend contract suite, TypeScript typecheck, and production build; record completed CI results before treating this change as verified.
+
+
+### Workflow proxy contract-test isolation (2026-12-27)
+
+- [x] Extract pure bearer/header, identifier, idempotency, and pagination guards into a framework-independent TypeScript module.
+- [x] Keep the Next.js proxy importing and re-exporting the same guard functions so route call sites remain compatible.
+- [x] Point Node contract tests directly at the pure module, avoiding runtime resolution of `next/server` in a unit test that does not need Next.js.
+- [ ] Confirm the next frontend Actions run passes the complete contract suite, then proceed to typecheck and build.
+- [ ] Resolve the independently observed backend Ruff failure (53 existing lint findings, including import ordering and unused test variables) before treating backend CI as green.
