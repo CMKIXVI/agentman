@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { forwardWorkflowRequest, parseBoundedPagination, workflowAuthorization } from "@/lib/http/workflow-proxy";
+import { forwardWorkflowRequest, isSafeWorkflowIdentifier, parseBoundedPagination, workflowAuthorization } from "@/lib/http/workflow-proxy";
 import { workflowApiPath } from "@/lib/http/workflow-path";
 
 export const runtime = "nodejs";
@@ -15,7 +15,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     request.nextUrl.searchParams.get("limit") ?? "200",
     request.nextUrl.searchParams.get("offset") ?? "0",
   );
-  if (!companyId || !pagination) {
+  if (!isSafeWorkflowIdentifier(runId) || !isSafeWorkflowIdentifier(companyId ?? "") || !pagination) {
     return NextResponse.json({ detail: "runId, company_id, and valid pagination are required" }, { status: 400 });
   }
   let path: string;
