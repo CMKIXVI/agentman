@@ -43,3 +43,26 @@ test("extracts only bounded string error details", () => {
   assert.equal(workflowValidationErrorDetail({ detail: " " }), null);
   assert.equal(workflowValidationErrorDetail({ detail: "x".repeat(2049) }), null);
 });
+
+test("rejects unknown top-level response properties", () => {
+  assert.equal(parseWorkflowValidationResult({ valid: true, errors: [], debug: "unexpected" }), null);
+});
+
+test("rejects unknown validation error properties", () => {
+  assert.equal(parseWorkflowValidationResult({
+    valid: false,
+    errors: [{ path: "nodes[0]", message: "bad", internal: "must not cross the API boundary" }],
+  }), null);
+});
+
+test("rejects non-string detail payloads and unknown detail fields", () => {
+  assert.equal(workflowValidationErrorDetail({ detail: "failed", trace: "private" }), null);
+  assert.equal(workflowValidationErrorDetail({ detail: ["failed"] }), null);
+});
+
+test("accepts empty path only when supplied by the schema", () => {
+  assert.deepEqual(parseWorkflowValidationResult({
+    valid: false,
+    errors: [{ path: "", message: "Workflow definition is invalid" }],
+  }), { valid: false, errors: [{ path: "", message: "Workflow definition is invalid" }] });
+});
