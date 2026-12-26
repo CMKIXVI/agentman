@@ -234,3 +234,37 @@ def test_published_example_matches_backend_graph_validator():
     root = Path(__file__).resolve().parents[2]
     example = json.loads((root / "examples/workflow-graph-v1.json").read_text())
     assert validate_workflow(example) == []
+
+
+@pytest.mark.parametrize(
+    ("value", "message"),
+    [
+        (float("nan"), "finite JSON numbers"),
+        (float("inf"), "finite JSON numbers"),
+        (object(), "not representable in JSON"),
+        ({1: "non-string key"}, "Object keys must be strings"),
+    ],
+)
+def test_rejects_values_that_cannot_be_persisted_as_json(value, message):
+    workflow = valid_workflow()
+    workflow["nodes"][0]["metadata"] = value
+    assert any(message in error["message"] for error in validate_workflow(workflow))
+
+
+def test_rejects_excessively_nested_json_values():
+    workflow = valid_workflow()
+    value = "leaf"
+    for _ in range(34):
+        value = {"nested": value}
+    workflow["nodes"][0]["metadata"] = value
+    assert any("nesting depth of 32" in error["message"] for error in validate_workflow(workflow))
+
+
+def test_accepts_finite_json_numbers_and_nested_objects():
+    workflow = valid_workflow()
+    workflow["nodes"][0]["metadata"] = {
+        "confidence": 0.75,
+        "attempts": 3,
+        "labels": ["safe", None, True],
+    }
+    assert validate_workflow(workflow) == []
