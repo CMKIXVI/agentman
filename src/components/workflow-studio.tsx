@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { parseWorkflowValidationResult, workflowValidationErrorDetail } from "../lib/workflows/validation";
 
 type NodeType = "trigger" | "tool";
 type WorkflowNode = {
@@ -124,31 +125,51 @@ export default function WorkflowStudio() {
     setValidationBusy(true);
     setServerValidated(false);
     try {
-      const response = await fetch("/api/workflows/validate", {
-        method: "POST",
-        headers: { "content-type": "application/json", accept: "application/json" },
-        credentials: "same-origin",
-        cache: "no-store",
-        body: JSON.stringify({ definition }),
-      });
-      const payload: { valid?: boolean; errors?: Array<{ path?: string; message?: string }>; detail?: string } =
-        await response.json();
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 12_000);
+      let response: Response;
+      try {
+        response = await fetch("/api/workflows/validate", {
+          method: "POST",
+          headers: { "content-type": "application/json", accept: "application/json" },
+          credentials: "same-origin",
+          cache: "no-store",
+          signal: controller.signal,
+          body: JSON.stringify({ definition }),
+        });
+      } finally {
+        window.clearTimeout(timeout);
+      }
+      let rawPayload: unknown;
+      try {
+        rawPayload = await response.json();
+      } catch {
+        setNotice("Workflow service returned an unreadable response. The draft was not validated.");
+        return;
+      }
       if (!response.ok) {
-        setNotice(payload.detail || (response.status === 401
+        setNotice(workflowValidationErrorDetail(rawPayload) || (response.status === 401
           ? "Sign in is required before server validation can run."
           : `Server validation failed (HTTP ${response.status}).`));
         return;
       }
-      if (payload.valid === true && Array.isArray(payload.errors) && payload.errors.length === 0) {
+      const payload = parseWorkflowValidationResult(rawPayload);
+      if (!payload) {
+        setNotice("Workflow service returned an invalid validation response. The draft was not validated.");
+        return;
+      }
+      if (payload.valid) {
         setServerValidated(true);
         setNotice("Server validation passed. This draft is still not registered or executable.");
       } else {
-        const first = payload.errors?.[0];
-        setNotice(first ? `${first.path || "Workflow"}: ${first.message || "Invalid workflow"}`
+        const first = payload.errors[0];
+        setNotice(first ? `${first.path}: ${first.message}`
           : "The server rejected this workflow definition.");
       }
-    } catch {
-      setNotice("Could not reach the workflow validation service. Your local draft is unchanged.");
+    } catch (error) {
+      setNotice(error instanceof DOMException && error.name === "AbortError"
+        ? "Workflow validation timed out. Your local draft is unchanged."
+        : "Could not reach the workflow validation service. Your local draft is unchanged.");
     } finally {
       setValidationBusy(false);
     }
