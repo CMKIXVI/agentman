@@ -38,7 +38,7 @@ Configure OIDC, database, worker and provider settings using deployment-managed 
 
 ## Integration tracking
 
-See the [consolidation checklist](docs/consolidation-checklist.md) for the durable migration status and [web/backend API contract](docs/contracts/web-api-v1.md) for the currently documented HTTP surface and frontend integration constraints. These documents distinguish existing foundations from unimplemented work.
+See the [consolidation checklist](docs/consolidation-checklist.md) for the durable migration status and [web/backend API contract](docs/contracts/web-api-v1.md) for the currently documented HTTP surface. The supported [workflow graph v1 contract](docs/contracts/workflow-graph-v1.md), [JSON Schema](schemas/workflow-graph-v1.schema.json), and [example](examples/workflow-graph-v1.json) define the limited trigger/tool graph accepted by the current backend validator. These documents distinguish existing foundations from unimplemented work.
 
 ## Architecture principles
 
