@@ -110,3 +110,16 @@ Capability handlers may request opaque `secret://` references through `Capabilit
 - A comparison is labelled `verified` only when both runs are `server_recorded`, their profile-derived workload hashes match the submitted workload hash, and every case's execution ID, input/output hash, provider/model, latency, and cost match the persisted execution record.
 - Caller-submitted runs and mismatched evidence remain `unverified`; they are never upgraded based on a caller assertion. Existing comparison rows are migrated with `evidence_verified=0` and remain unverified.
 - Verified evidence does not grant promotion authority. Every comparison remains `promotion_eligible=false` and `decision_authority=advisory_only` pending a separate reviewed promotion gate.
+
+## Workflow artifact and execution API
+
+The backend includes a tenant-scoped immutable workflow artifact registry and a SQLite-backed durable run runtime. The API routes are documented in [the web/backend contract](../docs/contracts/web-api-v1.md):
+
+- Register/list/get immutable workflow artifacts under `/v1/workflows`.
+- Start runs with an `Idempotency-Key`; inspect runs and append-only events under `/v1/workflow-runs`.
+- Resume a run waiting on a capability job and reconcile recoverable runs for a company.
+- Tool nodes pin a capability version and dispatch only through an exact, reviewed server-side handler binding. Tenant, principal and authorization checks are resolved by the API boundary.
+
+**Runtime scope:** the interpreter currently accepts only `trigger` and `tool` nodes. It is not evidence of conditional, parallel, loop, human-approval or arbitrary-code execution. A pending capability job leaves one node waiting; the resume path expects exactly one waiting node. Workflow runs, checkpoints and append-only events are stored in SQLite, which remains a single-instance development store.
+
+The web UI does not yet contain a connected visual workflow editor. Do not advertise local graph drafts as persisted artifacts or present unsupported node types as executable. The editor must use the same validated graph contract and only mark a workflow saved after the API returns its immutable ID and version.
