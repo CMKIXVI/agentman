@@ -103,3 +103,14 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Trigger the existing backend and frontend CI jobs on pushes to `migration/agentbox-to-agentman`, not only the default branch names and pull requests.
 - [x] Validate successful and invalid live `/v1/workflows/validate` response payloads against the published v1 JSON Schema in backend API tests.
 - [ ] Confirm the migration-branch push produced both CI jobs and record their final results; a configured trigger is not evidence of a passing run.
+
+
+### Workflow validation authorization coverage (2026-12-26)
+
+- [x] Exercise deny-by-default behavior when no matching workflow validation grant exists.
+- [x] Exercise capability, action, principal, tenant, and resource mismatches at the HTTP boundary.
+- [x] Exercise inactive, invalid-effect, expired, future-dated, and malformed-temporal grants.
+- [x] Verify an explicit deny overrides a matching allow for workflow validation.
+- [x] Verify the validation request envelope rejects unknown properties.
+- [x] Verify invalid drafts remain non-persistent after validation.
+- [ ] Execute the focused pytest module and full backend CI; source-level test additions are not passing-test evidence.
