@@ -37,7 +37,9 @@ Status is intentionally conservative: checked items are limited to foundations d
 - [ ] Add pause, resume, cancellation, retry, timeout, and recovery semantics.
 - [x] Expose workflow artifact registration/version retrieval, execution, resume/reconciliation, and run-inspection APIs in the FastAPI service (see [web/backend contract](./contracts/web-api-v1.md)).
 - [ ] Add explicit workflow validation and a draft/publish lifecycle API; do not treat local editor state as persisted.
-- [ ] Build the visual editor against the same graph contract; keep the editor's local draft distinct from a published workflow.
+- [x] Add a local visual draft editor for ordered trigger/tool steps with capability ID/version fields and JSON preview; it is explicitly not a graph-contract-complete editor and does not publish or execute.
+- [ ] Align the editor JSON shape with the canonical workflow schema and add server-backed validation, registration, and version retrieval.
+- [ ] Build graph editing for supported edges and expose only node semantics implemented and tested by the interpreter.
 - [ ] Add end-to-end tests that create a graph, validate it, execute it, and inspect step outcomes.
 - [ ] Ensure every capability invocation resolves only to a reviewed server-side handler, never a model-supplied import path.
 
