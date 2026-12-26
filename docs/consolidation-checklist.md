@@ -151,3 +151,12 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Add contract tests for pagination bounds, idempotency-key syntax, resource identifiers, and byte-length consistency.
 - [ ] Connect editor controls to registration and run routes only after a verified OIDC token provider is available.
 - [ ] Execute Node contract tests, TypeScript typecheck, and Next.js production build; record actual CI results.
+
+
+### Workflow proxy identity-header integrity (2026-12-27)
+
+- [x] Centralize upstream header construction and make the caller bearer authorization authoritative after extension-header processing.
+- [x] Restrict optional upstream headers to a validated idempotency key; reject host, forwarding, and authorization overrides before network access.
+- [x] Add contract tests for authorization override attempts, routing-header injection, malformed idempotency keys, and invalid bearer values.
+- [x] Document the protected identity-header contract.
+- [ ] Execute `npm run test:contracts`, `npm run typecheck`, and `npm run build`; record completed CI run URLs before treating this slice as verified.
