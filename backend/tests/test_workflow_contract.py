@@ -152,3 +152,53 @@ def test_accepts_semver_prerelease_and_build_metadata():
     workflow["version"] = "2.0.0-rc.1+build.5"
     workflow["nodes"][1]["capability_ref"] = "lead-enrichment@2.0.0-rc.1+build.5"
     assert validate_workflow(workflow) == []
+
+@pytest.mark.parametrize(
+    ("location", "property_name"),
+    [
+        ("root", "legacy_name"),
+        ("node", "after"),
+        ("edge", "condition"),
+    ],
+)
+def test_rejects_unknown_contract_properties(location, property_name):
+    workflow = valid_workflow()
+    if location == "root":
+        workflow[property_name] = "not-part-of-v1"
+    elif location == "node":
+        workflow["nodes"][1][property_name] = "start"
+    else:
+        workflow["edges"][0][property_name] = "always"
+    errors = validate_workflow(workflow)
+    assert any(property_name in error["path"] for error in errors)
+
+
+def test_rejects_non_string_node_type_without_raising():
+    workflow = valid_workflow()
+    workflow["nodes"][1]["type"] = []
+    assert validate_workflow(workflow)
+
+
+def test_rejects_empty_and_overlong_names():
+    workflow = valid_workflow()
+    workflow["nodes"][1]["name"] = "x" * 161
+    assert validate_workflow(workflow)
+
+
+def test_rejects_too_many_nodes():
+    workflow = valid_workflow()
+    workflow["nodes"] = [
+        {"node_id": f"node-{index}", "type": "trigger" if index == 0 else "tool",
+         "name": f"Node {index}", **({"capability_ref": "capability-one@1.0.0"} if index else {})}
+        for index in range(101)
+    ]
+    assert any("100" in error["message"] for error in validate_workflow(workflow))
+
+
+def test_rejects_too_many_edges():
+    workflow = valid_workflow()
+    workflow["edges"] = [
+        {"source_node_id": "start", "target_node_id": "enrich", "kind": "success"}
+        for _ in range(100)
+    ]
+    assert any("99" in error["message"] for error in validate_workflow(workflow))
