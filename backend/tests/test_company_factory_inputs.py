@@ -2,7 +2,12 @@ from __future__ import annotations
 
 import pytest
 
-from app.company_factory import normalize_department_names
+from app.company_factory import (
+    create_company_hierarchy,
+    normalize_company_name,
+    normalize_department_names,
+    normalize_industry,
+)
 from app.enterprise_context import ContextValidationError
 
 
@@ -62,9 +67,6 @@ def test_department_names_reject_more_than_thirty_entries():
         normalize_department_names([f"Department {index}" for index in range(31)])
 
 
-from app.company_factory import normalize_company_name, normalize_industry
-
-
 @pytest.mark.parametrize(
     "value",
     [None, "", " ", 7, [], {}, 121 * "x", "---", "///", "\\x00"],
@@ -96,9 +98,6 @@ def test_industry_rejects_non_string_and_overlong_values(value):
 @pytest.mark.parametrize(("value", "expected"), [("", ""), ("  SaaS  ", "SaaS"), ("Finance", "Finance")])
 def test_industry_is_trimmed_without_changing_its_case(value, expected):
     assert normalize_industry(value) == expected
-
-
-from app.company_factory import create_company_hierarchy
 
 
 @pytest.mark.parametrize("payload", [None, [], (), "company", 1, {"name": "Acme"}])
