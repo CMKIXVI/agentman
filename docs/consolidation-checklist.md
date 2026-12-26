@@ -229,3 +229,13 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Centralize optional industry type/length validation and trimming.
 - [x] Add regression cases for malformed payload envelopes, tenant identifiers, company names, industry labels, and legacy-compatible slug derivation.
 - [ ] Run focused company-factory pytest and Ruff; committed regression cases are not execution evidence.
+
+
+### Capability admission input boundary (2026-12-27)
+
+- [x] Centralize bounded, non-empty identity validation for tenant, agent, capability, version, actor, and admission identifiers at admission operations.
+- [x] Validate list and execution-resolution scopes before SQL queries or registry lookups.
+- [x] Reject blank/non-string revocation reasons and persist only the trimmed reason.
+- [x] Preserve existing identity strings byte-for-byte; validation does not rename persisted identifiers.
+- [x] Add focused tests for 256-character identity limits, invalid types, blank values, identifier compatibility, and 512-character revocation reasons.
+- [ ] Run focused admission pytest and Ruff; committed regression tests are not execution evidence.
