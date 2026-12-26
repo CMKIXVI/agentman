@@ -70,7 +70,7 @@ export default function WorkflowStudio() {
   function updateNode(nodeId: string, patch: Partial<WorkflowNode>) {
     setServerValidated(false);
     setNodes(current => current.map(node => node.nodeId === nodeId ? { ...node, ...patch } : node));
-    setNotice("Draft changed. Server validation and registration are not connected.");
+    setNotice("Draft changed. Validate the updated definition before registration.");
   }
 
   function moveNode(index: number, direction: -1 | 1) {
@@ -81,7 +81,8 @@ export default function WorkflowStudio() {
       [next[index], next[target]] = [next[target], next[index]];
       return next;
     });
-    setServerValidated(false);\n    setNotice("Order changed. Validate the updated definition before registration.");
+    setServerValidated(false);
+    setNotice("Order changed. Validate the updated definition before registration.");
   }
 
   function removeNode(nodeId: string) {
