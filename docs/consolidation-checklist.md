@@ -1,0 +1,68 @@
+# AgentMan consolidation and integration checklist
+
+Status is intentionally conservative: checked items are limited to foundations described in the repository; unchecked items require implementation and verification.
+
+## Identity and repository
+
+- [x] Use `agentman` as the frontend package identity.
+- [x] Establish AgentMan as the canonical product name in the root README.
+- [ ] Inventory every remaining AgentBox identifier, including environment variables, persisted values, event names, schemas, and external URLs.
+- [ ] Classify each legacy identifier as internal-only, persisted, or externally consumed before renaming it.
+- [ ] Add compatibility aliases and explicit migration code for persisted or externally consumed identifiers.
+- [ ] Add tests proving legacy data is either migrated safely or rejected with an actionable error.
+- [ ] Establish one documented canonical namespace for Python packages, Go modules, TypeScript packages, API resources, and event types.
+- [ ] Verify dependency and license provenance before importing additional source trees.
+
+## API and frontend
+
+- [x] Document the currently described agent registry, execution, and evaluation HTTP routes in [the web/backend contract](./contracts/web-api-v1.md).
+- [ ] Generate and check in a versioned OpenAPI snapshot from the actual FastAPI application.
+- [ ] Generate or maintain typed frontend request/response definitions from that contract.
+- [ ] Add a server-side backend client with explicit timeout, cancellation, and safe error mapping.
+- [ ] Add configuration validation for the backend origin and reject unsafe production defaults.
+- [ ] Replace local-only agent draft persistence claims with explicit draft-versus-server-persisted states.
+- [ ] Connect agent validation and creation to the documented registry endpoints.
+- [ ] Connect execution creation and execution polling using idempotency keys.
+- [ ] Surface authorization, validation, timeout, and provider-unavailable states distinctly.
+- [ ] Add frontend contract tests against a deterministic backend fixture.
+- [ ] Remove prototype copy only after the corresponding backend action is genuinely connected.
+
+## Workflow and capability runtime
+
+- [ ] Inventory existing workflow schemas, runtime modules, recovery logic, and tests before designing new endpoints.
+- [ ] Define a versioned workflow graph contract with typed nodes, edges, inputs, outputs, and failure policy.
+- [ ] Validate workflow graphs for missing references, cycles where disallowed, unreachable nodes, and incompatible ports.
+- [ ] Implement a deterministic workflow interpreter with bounded execution and persisted step state.
+- [ ] Add pause, resume, cancellation, retry, timeout, and recovery semantics.
+- [ ] Expose workflow validation, draft persistence, versioning, execution, and run-inspection APIs.
+- [ ] Build the visual editor against the same graph contract; keep the editor's local draft distinct from a published workflow.
+- [ ] Add end-to-end tests that create a graph, validate it, execute it, and inspect step outcomes.
+- [ ] Ensure every capability invocation resolves only to a reviewed server-side handler, never a model-supplied import path.
+
+## YNDRA integration
+
+- [ ] Reconfirm the exact YNDRA source revision and module license from the supplied source archive.
+- [ ] Map YNDRA capability, memory, experience, evaluation, and evolution concepts to AgentMan contracts.
+- [ ] Define a versioned Go-to-AgentMan boundary and explicit error/status mapping.
+- [ ] Define tenant and principal context propagation without forwarding browser-controlled identity claims.
+- [ ] Define deadlines, cancellation, payload limits, and retry/idempotency behavior at the boundary.
+- [ ] Add compatibility tests for capability schema and version translation.
+- [ ] Keep learning/evolution proposals separate from promotion and deployment authority.
+- [ ] Require evaluation evidence and policy approval before promoting evolved capability versions.
+- [ ] Add integration tests for execute, record experience, propose candidate, evaluate, and reject/promote flows.
+
+## Verification and release
+
+- [x] Add a CI workflow foundation to the migration branch.
+- [ ] Run backend dependency installation, lint, and the complete pytest suite.
+- [ ] Run frontend install, typecheck, and production build with a reproducible lockfile.
+- [ ] Run Go tests and static analysis for the integrated YNDRA boundary.
+- [ ] Add API, workflow, and Go integration tests to CI.
+- [ ] Review authentication, tenant isolation, secret handling, audit coverage, and execution isolation.
+- [ ] Verify deployment configuration and migrations in a disposable environment.
+- [ ] Publish a reviewed migration note covering breaking changes and rollback.
+- [ ] Keep the consolidation PR in draft until the required checks and security review are complete.
+
+## Evidence discipline
+
+A checkbox means the repository contains the stated artifact or foundation; it does not imply production readiness. Every completed implementation item must link to its tests or commit and record the exact checks run. Do not mark an item complete based only on a design note or a successful source-tree inspection.
