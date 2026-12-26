@@ -115,3 +115,10 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Verify the validation request envelope rejects unknown properties.
 - [x] Verify invalid drafts remain non-persistent after validation.
 - [ ] Execute the focused pytest module and full backend CI; source-level test additions are not passing-test evidence.
+
+### Active tenant enforcement regression coverage (2026-12-26)
+
+- [x] Verify workflow validation rejects an authenticated principal with no tenant claim (`missing_tenant`).
+- [x] Verify a tenant claim for an unprovisioned tenant is rejected (`tenant_not_provisioned`).
+- [x] Verify suspended and decommissioned tenants cannot use workflow validation (`tenant_inactive`).
+- [ ] Execute the focused pytest module and record the CI run before treating these authorization regressions as verified.
