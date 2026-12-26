@@ -17,7 +17,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
   }
   const body = await readWorkflowJson(request);
   if (body instanceof NextResponse) return body;
-  if (!( "company_id" in body) || typeof body.company_id !== "string" ||
+  if (body === null || typeof body !== "object" || Array.isArray(body) ||
+      !("company_id" in body) || typeof body.company_id !== "string" ||
       !isSafeWorkflowIdentifier(body.company_id) ||
       ("input" in body && (!body.input || typeof body.input !== "object" || Array.isArray(body.input)))) {
     return NextResponse.json({ detail: "Expected a valid company_id and an optional object input" }, { status: 400 });
