@@ -46,7 +46,9 @@ authorization and tests are implemented together.
 The non-persistent `POST /v1/workflows/validate` endpoint returns a JSON object with
 `valid` and `errors`. Each error has a stable `path` and human-readable `message`.
 The response shape is published in
-[`workflow-validation-response-v1.schema.json`](../../schemas/workflow-validation-response-v1.schema.json).
+[`workflow-validation-response-v1.schema.json`](../../schemas/workflow-validation-response-v1.schema.json). Valid and invalid response examples are available as
+[`workflow-validation-success-v1.json`](../../examples/workflow-validation-success-v1.json) and
+[`workflow-validation-failure-v1.json`](../../examples/workflow-validation-failure-v1.json).
 A successful HTTP response is not sufficient by itself: clients must verify the response
 shape and the invariant that a valid result has no errors, while an invalid result has
 at least one error. The web client treats malformed or oversized response payloads as
