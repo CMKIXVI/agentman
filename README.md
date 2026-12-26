@@ -36,6 +36,10 @@ uvicorn app.main:app --reload
 
 Configure OIDC, database, worker and provider settings using deployment-managed environment variables. Never commit secrets or populated environment files.
 
+## Integration tracking
+
+See the [consolidation checklist](docs/consolidation-checklist.md) for the durable migration status and [web/backend API contract](docs/contracts/web-api-v1.md) for the currently documented HTTP surface and frontend integration constraints. These documents distinguish existing foundations from unimplemented work.
+
 ## Architecture principles
 
 - One AgentMan product identity and one authoritative registry, execution lifecycle, permission model, and audit trail.
