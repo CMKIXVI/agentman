@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from .capability_registry import CapabilityNotFoundError
-from .registry import AgentNotFoundError
 
 
 class AdmissionError(ValueError):
@@ -112,7 +111,7 @@ class AgentCapabilityAdmission:
         tags = agent.manifest.get("tags", [])
         if "capability:" + capability_id not in tags:
             raise AdmissionError("capability is not a declared requirement of this agent version")
-        lifecycle = self.lifecycle.resolve(tenant_id, capability_id, capability_version)
+        self.lifecycle.resolve(tenant_id, capability_id, capability_version)
         binding = self.trusted_bindings.get((capability_id, capability_version))
         if binding is None:
             raise AdmissionError("no trusted server binding exists for this exact capability version")
@@ -210,7 +209,7 @@ class AgentCapabilityAdmission:
         return self._record(updated)
 
     def resolve_for_execution(self, tenant_id: str, agent_id: str, agent_version: str) -> list[dict[str, Any]]:
-        agent = self.agents.get(agent_id, agent_version, tenant_id)
+        self.agents.get(agent_id, agent_version, tenant_id)
         with self._connect() as db:
             rows = db.execute("""SELECT * FROM agent_capability_admissions
                 WHERE tenant_id=? AND agent_id=? AND agent_version=? AND status='approved'
