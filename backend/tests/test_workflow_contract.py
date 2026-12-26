@@ -247,7 +247,7 @@ def test_published_example_matches_backend_graph_validator():
 )
 def test_rejects_values_that_cannot_be_persisted_as_json(value, message):
     workflow = valid_workflow()
-    workflow["nodes"][0]["metadata"] = value
+    workflow["nodes"][1]["input"]["metadata"] = value
     assert any(message in error["message"] for error in validate_workflow(workflow))
 
 
@@ -262,7 +262,7 @@ def test_rejects_excessively_nested_json_values():
 
 def test_accepts_finite_json_numbers_and_nested_objects():
     workflow = valid_workflow()
-    workflow["nodes"][0]["metadata"] = {
+    workflow["nodes"][1]["input"]["metadata"] = {
         "confidence": 0.75,
         "attempts": 3,
         "labels": ["safe", None, True],
