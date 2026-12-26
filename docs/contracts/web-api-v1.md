@@ -42,6 +42,7 @@ The backend does expose a workflow artifact registry and a durable SQLite-backed
 
 | Method | Path | Purpose |
 | --- | --- | --- |
+| POST | `/v1/workflows/validate` | Validate graph structure without persistence or capability resolution; returns `{valid, errors}`. |
 | POST | `/v1/workflows` | Validate and register an immutable, tenant-scoped workflow version; capability dependencies are pinned. |
 | GET | `/v1/workflows` | List tenant workflow artifacts (bounded pagination). |
 | GET | `/v1/workflows/{workflow_id}/versions/{version}` | Retrieve an immutable workflow definition and dependency pins. |
@@ -60,6 +61,8 @@ Runtime constraints verified in `backend/app/workflow_runtime.py`:
 - Input is limited to 262,144 serialized bytes; individual node output is limited to 65,536 bytes and pending-job references to 4,096 bytes.
 - Runs, node checkpoints, resume leases and append-only events are persisted in SQLite. SQLite remains a single-instance development store.
 - Conditional/branching, loop, parallel, human-approval and arbitrary-code nodes are not implied by the presence of graph schemas. Do not expose them as supported editor nodes until runtime semantics and tests prove support.
+
+The structural validation endpoint is authorization-protected (`workflow.registry` / `workflow.validate`) and deliberately does not resolve active capability pins; registration remains the authoritative capability-resolution and persistence boundary. A successful structural validation therefore does not guarantee that a workflow can be registered.
 
 The frontend now includes a local-only ordered trigger/tool draft editor with capability ID/version fields and a JSON preview. It is not connected to these routes: local editor state remains a draft until a future server integration returns an immutable workflow ID/version. The editor now emits the same v1 field names as the backend registry contract (`workflow_id`, `version`, `entry_node_id`, `node_id`, `capability_ref`, and `success` edges). The backend's `validate_workflow` function is the authoritative structural and graph validator; the JSON Schema at `schemas/workflow-graph-v1.schema.json` describes the same supported shape. The editor performs only client-side completeness checks. Server-side validation and registration remain disconnected.
 
