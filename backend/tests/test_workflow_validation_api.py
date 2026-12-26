@@ -87,3 +87,71 @@ def test_published_validation_response_examples_match_schema() -> None:
     failure = json.loads((ROOT / "examples" / "workflow-validation-failure-v1.json").read_text(encoding="utf-8"))
     RESPONSE_VALIDATOR.validate(success)
     RESPONSE_VALIDATOR.validate(failure)
+
+
+
+@pytest.mark.parametrize(
+    "policy_change",
+    [
+        {"capability_id": "workflow.other"},
+        {"actions": ["workflow.register"]},
+        {"principal_ids": ["another-user"]},
+        {"tenant_ids": ["another-tenant"]},
+        {"resource_ids": ["another-workflow"]},
+        {"active": False},
+        {"effect": "permit"},
+        {"expires_at": "2020-01-01T00:00:00+00:00"},
+        {"not_before": "2030-01-01T00:00:00+00:00"},
+        {"expires_at": "not-a-timestamp"},
+    ],
+)
+def test_validation_denies_non_matching_or_invalid_grants(
+    tmp_path: Path, policy_change: dict
+) -> None:
+    app = configure_test_access(create_app(str(tmp_path / "denied.sqlite3")))
+    app.state.authorization_policies = [
+        {**app.state.authorization_policies[-1], **policy_change}
+    ]
+    response = TestClient(app).post(
+        "/v1/workflows/validate", json={"definition": EXAMPLE}
+    )
+    assert response.status_code == 403
+    assert response.json()["detail"]["reason"] == "no_matching_allow_policy"
+
+
+def test_explicit_deny_overrides_validation_allow(tmp_path: Path) -> None:
+    app = configure_test_access(create_app(str(tmp_path / "explicit-deny.sqlite3")))
+    allow = next(
+        policy for policy in app.state.authorization_policies
+        if policy["capability_id"] == "workflow.registry"
+        and policy["actions"] == ["workflow.validate"]
+    )
+    app.state.authorization_policies.append(
+        {**allow, "policy_id": "test.workflow.validate.deny", "effect": "deny"}
+    )
+    response = TestClient(app).post(
+        "/v1/workflows/validate", json={"definition": EXAMPLE}
+    )
+    assert response.status_code == 403
+    assert response.json()["detail"]["reason"] == "explicit_deny"
+
+
+def test_validation_rejects_unexpected_request_envelope_fields(tmp_path: Path) -> None:
+    response = client_for(tmp_path).post(
+        "/v1/workflows/validate",
+        json={"definition": EXAMPLE, "persist": True},
+    )
+    assert response.status_code == 422
+
+
+def test_invalid_validation_does_not_create_artifact(tmp_path: Path) -> None:
+    client = client_for(tmp_path)
+    definition = copy.deepcopy(EXAMPLE)
+    definition["workflow_id"] = "INVALID ID"
+    response = client.post(
+        "/v1/workflows/validate", json={"definition": definition}
+    )
+    assert response.status_code == 200
+    assert_validation_contract(response.json())
+    assert response.json()["valid"] is False
+    assert client.app.state.workflow_artifacts.list("test-tenant") == []
