@@ -96,3 +96,18 @@ def test_industry_rejects_non_string_and_overlong_values(value):
 @pytest.mark.parametrize(("value", "expected"), [("", ""), ("  SaaS  ", "SaaS"), ("Finance", "Finance")])
 def test_industry_is_trimmed_without_changing_its_case(value, expected):
     assert normalize_industry(value) == expected
+
+
+from app.company_factory import create_company_hierarchy
+
+
+@pytest.mark.parametrize("payload", [None, [], (), "company", 1, {"name": "Acme"}])
+def test_company_hierarchy_rejects_non_object_or_incomplete_payload_before_context_access(payload):
+    with pytest.raises(ContextValidationError):
+        create_company_hierarchy(None, "tenant-a", "actor-a", payload)
+
+
+@pytest.mark.parametrize("tenant_id", [None, "", " ", 1, [], 257 * "t"])
+def test_company_hierarchy_rejects_invalid_tenant_identity_before_context_access(tenant_id):
+    with pytest.raises(ContextValidationError, match="tenant identity"):
+        create_company_hierarchy(None, tenant_id, "actor-a", {"name": "Acme", "departments": ["Sales"]})
