@@ -81,3 +81,10 @@ Status is intentionally conservative: checked items are limited to foundations d
 ## Evidence discipline
 
 A checkbox means the repository contains the stated artifact or foundation; it does not imply production readiness. Every completed implementation item must link to its tests or commit and record the exact checks run. Do not mark an item complete based only on a design note or a successful source-tree inspection.
+
+### Validation boundary hardening (2026-12-26)
+
+- [x] Reject unknown fields in browser validation responses and error details; cover both cases in Node contract tests.
+- [x] Require the exact `application/json` media type (parameters permitted) at the validation proxy.
+- [x] Reject a declared request `Content-Length` that differs from the streamed byte count.
+- [ ] Execute `npm run test:contracts`, `npm run typecheck`, and `npm run build` in CI and record successful run URLs before treating this slice as verified.
