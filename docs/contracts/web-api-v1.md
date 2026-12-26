@@ -135,3 +135,8 @@ The same-origin workflow proxy treats the caller's bearer authorization as a pro
 ### Same-origin run-scope validation
 
 The Next.js run-detail and event proxies require a canonical `company_id` resource identifier before forwarding. Both use the shared workflow identifier rules (non-empty, at most 256 characters, no path separators, dot segments, or control bytes). Run and event paths are assembled through the shared v1 path builder; query parameters are encoded with `URLSearchParams`. This is input hardening only: the backend remains authoritative for tenant membership and run ownership.
+
+
+### Pure workflow request guards
+
+Header construction, identifier validation, idempotency-key validation, and bounded pagination parsing live in `src/lib/http/workflow-guards.ts`. This module has no Next.js dependency, so its deterministic contract tests can run directly under Node. The server-only proxy imports and re-exports the same functions to preserve existing route imports while keeping framework types out of pure guard tests.
