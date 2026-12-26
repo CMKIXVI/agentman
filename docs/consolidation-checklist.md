@@ -25,7 +25,7 @@ Status is intentionally conservative: checked items are limited to foundations d
 - [ ] Connect agent validation and creation to the documented registry endpoints.
 - [ ] Connect execution creation and execution polling using idempotency keys.
 - [ ] Surface authorization, validation, timeout, and provider-unavailable states distinctly.
-- [ ] Add frontend contract tests against a deterministic backend fixture.
+- [ ] Add frontend contract tests against a deterministic backend fixture (the repository still has no frontend test runner configured).
 - [ ] Remove prototype copy only after the corresponding backend action is genuinely connected.
 
 ## Workflow and capability runtime
