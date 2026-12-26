@@ -60,3 +60,39 @@ def test_department_names_allow_thirty_distinct_entries():
 def test_department_names_reject_more_than_thirty_entries():
     with pytest.raises(ContextValidationError, match="between 1 and 30"):
         normalize_department_names([f"Department {index}" for index in range(31)])
+
+
+from app.company_factory import normalize_company_name, normalize_industry
+
+
+@pytest.mark.parametrize(
+    "value",
+    [None, "", " ", 7, [], {}, 121 * "x", "---", "///", "\\x00"],
+)
+def test_company_name_rejects_invalid_display_values(value):
+    with pytest.raises(ContextValidationError):
+        normalize_company_name(value)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("Acme", ("acme", "Acme")),
+        ("  Acme Corporation  ", ("acme-corporation", "Acme Corporation")),
+        ("R&D Labs", ("r-d-labs", "R&D Labs")),
+        ("North America / West", ("north-america-west", "North America / West")),
+    ],
+)
+def test_company_name_preserves_label_and_generates_compatible_slug(value, expected):
+    assert normalize_company_name(value) == expected
+
+
+@pytest.mark.parametrize("value", [None, 1, [], {}, 121 * "x"])
+def test_industry_rejects_non_string_and_overlong_values(value):
+    with pytest.raises(ContextValidationError):
+        normalize_industry(value)
+
+
+@pytest.mark.parametrize(("value", "expected"), [("", ""), ("  SaaS  ", "SaaS"), ("Finance", "Finance")])
+def test_industry_is_trimmed_without_changing_its_case(value, expected):
+    assert normalize_industry(value) == expected
