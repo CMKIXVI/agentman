@@ -71,6 +71,7 @@ export async function forwardWorkflowRequest(
   method: "GET" | "POST",
   authorization: string,
   body?: unknown,
+  additionalHeaders: Record<string, string> = {},
 ): Promise<NextResponse> {
   let target: URL;
   try {
@@ -85,7 +86,7 @@ export async function forwardWorkflowRequest(
   try {
     const upstream = await fetch(target, {
       method,
-      headers: { authorization, accept: "application/json", ...(body === undefined ? {} : { "content-type": "application/json" }) },
+      headers: { authorization, accept: "application/json", ...additionalHeaders, ...(body === undefined ? {} : { "content-type": "application/json" }) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       cache: "no-store",
       redirect: "error",
