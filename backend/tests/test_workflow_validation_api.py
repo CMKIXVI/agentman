@@ -29,16 +29,16 @@ def test_validate_accepts_canonical_workflow_without_persisting(tmp_path: Path) 
 @pytest.mark.parametrize(
     ("mutation", "expected_path"),
     [
-        ({"workflow_id": "INVALID ID"}, "$.workflow_id"),
-        ({"version": "latest"}, "$.version"),
-        ({"name": ""}, "$.name"),
-        ({"entry_node_id": "missing-node"}, "$.entry_node_id"),
-        ({"nodes": []}, "$.nodes"),
-        ({"nodes": [{"node_id": "n1", "type": "script", "name": "Unsafe"}]}, "$.nodes[0].type"),
-        ({"nodes": [{"node_id": "n1", "type": "trigger", "name": "Start"}, {"node_id": "n1", "type": "tool", "name": "Dup", "capability_ref": "lead-enrichment@1.2.0", "input": {}}]}, "$.nodes[1].node_id"),
-        ({"edges": [{"source_node_id": "missing", "target_node_id": "enrich-lead", "kind": "success"}]}, "$.edges[0].source_node_id"),
-        ({"edges": [{"source_node_id": "trigger-manual", "target_node_id": "missing", "kind": "success"}]}, "$.edges[0].target_node_id"),
-        ({"edges": [{"source_node_id": "trigger-manual", "target_node_id": "enrich-lead", "kind": "failure"}]}, "$.edges[0].kind"),
+        ({"workflow_id": "INVALID ID"}, "workflow_id"),
+        ({"version": "latest"}, "version"),
+        ({"name": ""}, "name"),
+        ({"entry_node_id": "missing-node"}, "entry_node_id"),
+        ({"nodes": []}, "nodes"),
+        ({"nodes": [{"node_id": "n1", "type": "script", "name": "Unsafe"}]}, "nodes[0].type"),
+        ({"nodes": [{"node_id": "n1", "type": "trigger", "name": "Start"}, {"node_id": "n1", "type": "tool", "name": "Dup", "capability_ref": "lead-enrichment@1.2.0", "input": {}}]}, "nodes[1].node_id"),
+        ({"edges": [{"source_node_id": "missing", "target_node_id": "enrich-lead", "kind": "success"}]}, "edges[0].source_node_id"),
+        ({"edges": [{"source_node_id": "trigger-manual", "target_node_id": "missing", "kind": "success"}]}, "edges[0].target_node_id"),
+        ({"edges": [{"source_node_id": "trigger-manual", "target_node_id": "enrich-lead", "kind": "failure"}]}, "edges[0].kind"),
     ],
 )
 def test_validate_returns_structured_errors_for_invalid_graphs(
