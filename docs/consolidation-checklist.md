@@ -185,7 +185,7 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Separate pure workflow guards from the Next.js proxy; GitHub Actions run 183 reports 46/46 frontend contract tests passing.
 - [x] Correct the malformed nested conditional in the workspace section that prevented `tsc --noEmit` from parsing `src/app/page.tsx`.
 - [ ] Confirm the follow-up Actions run completes typecheck and production build after the page fix.
-- [ ] Resolve the 53 Ruff findings reported by the backend lint job; pytest was skipped because lint failed first.
+- [ ] Resolve the 44 Ruff findings reported by the backend lint job; pytest was skipped because lint failed first.
 
 
 ### Workflow registration type narrowing (2026-12-27)
@@ -201,3 +201,11 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Remove unused company-factory and admission-service bindings while retaining lifecycle resolution and registry existence checks.
 - [x] Replace the broad `Exception` assertion in the agent-factory tenant-isolation test with the registry's specific `AgentNotFoundError` contract.
 - [ ] Re-run Ruff and the complete pytest suite; other lint findings remain and may still block backend tests.
+
+
+### Frontend CI recovery (2026-12-27)
+
+- [x] GitHub Actions run 194 passed all 46 Node workflow contract tests.
+- [x] Run 194 passed `tsc --noEmit` after correcting the workspace JSX conditional and narrowing the workflow registration request envelope.
+- [x] Run 194 completed the Next.js production build successfully.
+- [ ] Backend CI remains blocked at Ruff: the latest completed lint log reports 44 findings, so pytest is skipped until lint is clean.
