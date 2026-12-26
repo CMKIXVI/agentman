@@ -209,3 +209,13 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Runs 194 and 198 passed `tsc --noEmit` after correcting the workspace JSX conditional and narrowing the workflow registration request envelope.
 - [x] Runs 194 and 198 completed the Next.js production build successfully.
 - [ ] Backend CI remains blocked at Ruff: the latest completed lint log reports 44 findings, so pytest is skipped until lint is clean.
+
+
+### Company hierarchy input contract (2026-12-27)
+
+- [x] Normalize department labels once before deriving persisted tenant-stable entity and relationship IDs.
+- [x] Reject non-string, blank, overlong, and slug-invalid department labels with the domain validation error rather than leaking a generic `ValueError`.
+- [x] Detect collisions after slug normalization so distinct display labels cannot silently map to the same persisted department identity.
+- [x] Preserve trimmed display labels while using canonical slugs for stable identifiers.
+- [x] Add focused tests for malformed collections, invalid labels, slug collisions, trimming, and the 30-department boundary.
+- [ ] Run focused backend pytest and Ruff; source-level regression coverage is not execution evidence.
