@@ -11,7 +11,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
   if (authorization instanceof NextResponse) return authorization;
   const { runId } = await context.params;
   const companyId = request.nextUrl.searchParams.get("company_id");
-  if (!isSafeWorkflowIdentifier(runId) || !isSafeWorkflowIdentifier(companyId ?? "")) {
+  if (!isSafeWorkflowIdentifier(runId) || companyId === null || !isSafeWorkflowIdentifier(companyId)) {
     return NextResponse.json({ detail: "runId and a valid company_id are required" }, { status: 400 });
   }
   let path: string;
