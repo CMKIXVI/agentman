@@ -24,6 +24,19 @@ class AdmissionNotFound(AdmissionError):
     pass
 
 
+def _require_identity(value: Any, label: str) -> str:
+    """Validate an external identity before it reaches SQL or registry lookups."""
+    if not isinstance(value, str) or not value.strip() or len(value) > 256:
+        raise AdmissionError(f"{label} identity must contain 1 to 256 characters")
+    return value
+
+
+def _require_reason(value: Any) -> str:
+    if not isinstance(value, str) or not value.strip() or len(value) > 512:
+        raise AdmissionError("revocation reason must contain 1 to 512 characters")
+    return value.strip()
+
+
 class AgentCapabilityAdmission:
     """Two-person admission ledger; it never mutates an immutable agent manifest."""
 
@@ -121,9 +134,10 @@ class AgentCapabilityAdmission:
 
     def propose(self, tenant_id: str, agent_id: str, agent_version: str,
                 capability_id: str, capability_version: str, actor_id: str) -> tuple[dict[str, Any], bool]:
-        if not all(isinstance(v, str) and v.strip() and len(v) <= 256 for v in
-                   (tenant_id, agent_id, agent_version, capability_id, capability_version, actor_id)):
-            raise AdmissionError("tenant, agent, capability, version and actor identities are required")
+        for value, label in ((tenant_id, "tenant"), (agent_id, "agent"),
+                             (agent_version, "agent version"), (capability_id, "capability"),
+                             (capability_version, "capability version"), (actor_id, "actor")):
+            _require_identity(value, label)
         agent, capability, binding = self._pinned_inputs(
             tenant_id, agent_id, agent_version, capability_id, capability_version)
         now = self._now()
@@ -153,8 +167,9 @@ class AgentCapabilityAdmission:
         return self._record(row), True
 
     def approve(self, admission_id: str, tenant_id: str, actor_id: str) -> dict[str, Any]:
-        if not actor_id or len(actor_id) > 256:
-            raise AdmissionError("approver identity is required")
+        _require_identity(admission_id, "admission")
+        _require_identity(tenant_id, "tenant")
+        _require_identity(actor_id, "approver")
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("""SELECT * FROM agent_capability_admissions
@@ -188,8 +203,10 @@ class AgentCapabilityAdmission:
         return self._record(updated)
 
     def revoke(self, admission_id: str, tenant_id: str, actor_id: str, reason: str) -> dict[str, Any]:
-        if not reason or len(reason) > 512:
-            raise AdmissionError("revocation reason is required")
+        _require_identity(admission_id, "admission")
+        _require_identity(tenant_id, "tenant")
+        _require_identity(actor_id, "actor")
+        reason = _require_reason(reason)
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT * FROM agent_capability_admissions WHERE admission_id=? AND tenant_id=?",
@@ -209,6 +226,9 @@ class AgentCapabilityAdmission:
         return self._record(updated)
 
     def resolve_for_execution(self, tenant_id: str, agent_id: str, agent_version: str) -> list[dict[str, Any]]:
+        _require_identity(tenant_id, "tenant")
+        _require_identity(agent_id, "agent")
+        _require_identity(agent_version, "agent version")
         self.agents.get(agent_id, agent_version, tenant_id)
         with self._connect() as db:
             rows = db.execute("""SELECT * FROM agent_capability_admissions
@@ -234,6 +254,10 @@ class AgentCapabilityAdmission:
     def resolve_one_for_execution(self, tenant_id: str, agent_id: str, agent_version: str,
                                   capability_id: str, capability_version: str) -> dict[str, Any]:
         """Resolve one approved admission and re-check every immutable execution pin."""
+        for value, label in ((tenant_id, "tenant"), (agent_id, "agent"),
+                             (agent_version, "agent version"), (capability_id, "capability"),
+                             (capability_version, "capability version")):
+            _require_identity(value, label)
         with self._connect() as db:
             row = db.execute("""SELECT * FROM agent_capability_admissions
                 WHERE tenant_id=? AND agent_id=? AND agent_version=?
@@ -259,6 +283,9 @@ class AgentCapabilityAdmission:
         }
 
     def list(self, tenant_id: str, agent_id: str, agent_version: str) -> list[dict[str, Any]]:
+        _require_identity(tenant_id, "tenant")
+        _require_identity(agent_id, "agent")
+        _require_identity(agent_version, "agent version")
         with self._connect() as db:
             rows = db.execute("""SELECT * FROM agent_capability_admissions
                 WHERE tenant_id=? AND agent_id=? AND agent_version=?
@@ -267,6 +294,8 @@ class AgentCapabilityAdmission:
         return [self._record(row) for row in rows]
 
     def events(self, admission_id: str, tenant_id: str) -> list[dict[str, Any]]:
+        _require_identity(admission_id, "admission")
+        _require_identity(tenant_id, "tenant")
         with self._connect() as db:
             rows = db.execute("""SELECT * FROM agent_capability_admission_events
                 WHERE admission_id=? AND tenant_id=? ORDER BY created_at,event_id""",
