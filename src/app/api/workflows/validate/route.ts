@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { parseDeclaredContentLength } from "@/lib/http/content-length";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -7,13 +8,6 @@ const MAX_REQUEST_BYTES = 256 * 1024;
 const MAX_RESPONSE_BYTES = 256 * 1024;
 const TIMEOUT_MS = 10_000;
 const MAX_AUTHORIZATION_CHARS = 8_192;
-
-function parseContentLength(value: string | null): number | null {
-  if (value === null) return null;
-  if (!/^(0|[1-9]\d*)$/.test(value)) return null;
-  const length = Number(value);
-  return Number.isSafeInteger(length) ? length : null;
-}
 
 async function readLimitedText(response: Response, maxBytes: number): Promise<string | null> {
   if (!response.body) return "";
@@ -64,8 +58,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ detail: "Content-Type must be application/json" }, { status: 415 });
   }
   const rawLength = request.headers.get("content-length");
-  const declaredLength = parseContentLength(rawLength);
-  if ((rawLength !== null && declaredLength === null)) {
+  const parsedLength = parseDeclaredContentLength(rawLength);
+  const declaredLength = parsedLength.kind === "valid" ? parsedLength.bytes : null;
+  if (parsedLength.kind === "invalid") {
     return NextResponse.json({ detail: "Content-Length is invalid" }, { status: 400 });
   }
   if (declaredLength !== null && declaredLength > MAX_REQUEST_BYTES) {
@@ -80,15 +75,19 @@ export async function POST(request: NextRequest) {
     const reader = request.body.getReader();
     const chunks: Uint8Array[] = [];
     let totalBytes = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      totalBytes += value.byteLength;
-      if (totalBytes > MAX_REQUEST_BYTES) {
-        await reader.cancel();
-        return NextResponse.json({ detail: "Workflow validation request is too large" }, { status: 413 });
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > MAX_REQUEST_BYTES) {
+          await reader.cancel();
+          return NextResponse.json({ detail: "Workflow validation request is too large" }, { status: 413 });
+        }
+        chunks.push(value);
       }
-      chunks.push(value);
+    } finally {
+      reader.releaseLock();
     }
     if (declaredLength !== null && declaredLength !== totalBytes) {
       return NextResponse.json({ detail: "Content-Length does not match the request body" }, { status: 400 });
