@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 type WorkflowNode = {
   id: string;
@@ -18,6 +18,7 @@ const createNode = (type: WorkflowNode["type"], index: number): WorkflowNode => 
 });
 
 export default function WorkflowStudio() {
+  const nextNodeId = useRef(2);
   const [nodes, setNodes] = useState<WorkflowNode[]>([createNode("trigger", 1)]);
   const [notice, setNotice] = useState("Draft only — nothing has been saved or executed.");
   const definition = useMemo(() => ({
@@ -38,7 +39,8 @@ export default function WorkflowStudio() {
   }), [nodes]);
 
   function addNode(type: WorkflowNode["type"]) {
-    setNodes(current => [...current, createNode(type, current.length + 1)]);
+    const node = createNode(type, nextNodeId.current++);
+    setNodes(current => [...current, node]);
     setNotice("Draft changed. Save and execution are not connected.");
   }
 
