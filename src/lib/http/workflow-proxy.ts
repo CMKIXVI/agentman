@@ -7,7 +7,7 @@ const MAX_AUTHORIZATION_CHARS = 8_192;
 
 export function workflowAuthorization(request: NextRequest): string | NextResponse {
   const value = request.headers.get("authorization");
-  if (!value || value.length > MAX_AUTHORIZATION_CHARS || !/^Bearer\s+\S+$/i.test(value)) {
+  if (!value || value.length > MAX_AUTHORIZATION_CHARS || !/^Bearer\\s+\\S+$/i.test(value)) {
     return NextResponse.json({ detail: "An authenticated bearer session is required" }, { status: 401 });
   }
   return value;
@@ -15,7 +15,7 @@ export function workflowAuthorization(request: NextRequest): string | NextRespon
 
 export async function readWorkflowJson(request: NextRequest): Promise<unknown | NextResponse> {
   const contentType = request.headers.get("content-type") || "";
-  if (!/^application\/json(?:\s*;|$)/i.test(contentType.trim())) {
+  if (!/^application\\/json(?:\\s*;|$)/i.test(contentType.trim())) {
     return NextResponse.json({ detail: "Content-Type must be application/json" }, { status: 415 });
   }
   const declared = parseDeclaredContentLength(request.headers.get("content-length"));
@@ -66,6 +66,27 @@ export async function readWorkflowJson(request: NextRequest): Promise<unknown | 
   }
 }
 
+/** Build trusted upstream headers without allowing extension headers to replace identity. */
+export function workflowForwardHeaders(
+  authorization: string,
+  additionalHeaders: Record<string, string> = {},
+): Headers {
+  if (authorization.length > MAX_AUTHORIZATION_CHARS || !/^Bearer\\s+\\S+$/i.test(authorization)) {
+    throw new TypeError("A valid bearer authorization header is required");
+  }
+  const headers = new Headers({ accept: "application/json" });
+  for (const [name, value] of Object.entries(additionalHeaders)) {
+    if (name.toLowerCase() !== "idempotency-key" ||
+        value.length < 1 || value.length > 128 ||
+        !/^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(value)) {
+      throw new TypeError("Unsupported workflow proxy header");
+    }
+    headers.set("Idempotency-Key", value);
+  }
+  headers.set("authorization", authorization);
+  return headers;
+}
+
 export async function forwardWorkflowRequest(
   path: string,
   method: "GET" | "POST",
@@ -74,19 +95,22 @@ export async function forwardWorkflowRequest(
   additionalHeaders: Record<string, string> = {},
 ): Promise<NextResponse> {
   let target: URL;
+  let headers: Headers;
   try {
     target = new URL(path, resolveBackendOrigin({
       configured: process.env.AGENTMAN_API_URL,
       nodeEnv: process.env.NODE_ENV,
     }));
+    headers = workflowForwardHeaders(authorization, additionalHeaders);
   } catch {
     return NextResponse.json({ detail: "Workflow backend is not configured safely" }, { status: 503 });
   }
 
   try {
+    if (body !== undefined) headers.set("content-type", "application/json");
     const upstream = await fetch(target, {
       method,
-      headers: { authorization, accept: "application/json", ...additionalHeaders, ...(body === undefined ? {} : { "content-type": "application/json" }) },
+      headers,
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       cache: "no-store",
       redirect: "error",
@@ -94,7 +118,7 @@ export async function forwardWorkflowRequest(
     });
     const contentType = upstream.headers.get("content-type") || "";
     const declared = parseDeclaredContentLength(upstream.headers.get("content-length"));
-    if (!/^application\/json(?:\s*;|$)/i.test(contentType.trim()) ||
+    if (!/^application\\/json(?:\\s*;|$)/i.test(contentType.trim()) ||
         declared.kind === "invalid" ||
         (declared.kind === "valid" && declared.bytes > MAX_WORKFLOW_PROXY_BYTES) ||
         !upstream.body) {
@@ -148,5 +172,5 @@ export function isSafeIdempotencyKey(value: string | null): value is string {
 
 export function isSafeWorkflowIdentifier(value: string): boolean {
   return value.length >= 1 && value.length <= 256 &&
-    value !== "." && value !== ".." && !/[\/\\\u0000-\u001f]/.test(value);
+    value !== "." && value !== ".." && !/[\\/\\\\\\u0000-\\u001f]/.test(value);
 }
