@@ -140,3 +140,14 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Add focused contract tests for canonical pagination and declared-length consistency.
 - [ ] Connect the editor's Save/Register action only after OIDC token acquisition is implemented; do not imply local drafts are persisted.
 - [ ] Execute frontend contract tests, TypeScript typecheck, and production build; record CI run URLs.
+
+
+### Workflow execution proxy integration (2026-12-26)
+
+- [x] Add same-origin idempotent workflow run creation forwarding with bounded key syntax and explicit company scope.
+- [x] Add same-origin tenant-scoped run retrieval and append-only event retrieval routes.
+- [x] Validate run/resource path identifiers and event/pagination limits before forwarding.
+- [x] Preserve bearer identity, backend authorization, fixed upstream paths, response limits, timeout, and no-store behavior.
+- [x] Add contract tests for pagination bounds, idempotency-key syntax, resource identifiers, and byte-length consistency.
+- [ ] Connect editor controls to registration and run routes only after a verified OIDC token provider is available.
+- [ ] Execute Node contract tests, TypeScript typecheck, and Next.js production build; record actual CI results.
