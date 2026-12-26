@@ -205,7 +205,7 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 
 ### Frontend CI recovery (2026-12-27)
 
-- [x] GitHub Actions run 194 passed all 46 Node workflow contract tests.
-- [x] Run 194 passed `tsc --noEmit` after correcting the workspace JSX conditional and narrowing the workflow registration request envelope.
-- [x] Run 194 completed the Next.js production build successfully.
+- [x] GitHub Actions runs 194 and 198 passed all 46 Node workflow contract tests.
+- [x] Runs 194 and 198 passed `tsc --noEmit` after correcting the workspace JSX conditional and narrowing the workflow registration request envelope.
+- [x] Runs 194 and 198 completed the Next.js production build successfully.
 - [ ] Backend CI remains blocked at Ruff: the latest completed lint log reports 44 findings, so pytest is skipped until lint is clean.
