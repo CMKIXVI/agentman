@@ -64,7 +64,7 @@ export default function WorkflowStudio() {
     }
     setServerValidated(false);
     setNodes(current => [...current, createNode(type, nextNodeId.current++)]);
-    setNotice("Draft changed. Server validation and registration are not connected.");
+    setNotice("Draft changed. Validate the updated definition before registration.");
   }
 
   function updateNode(nodeId: string, patch: Partial<WorkflowNode>) {
@@ -81,7 +81,7 @@ export default function WorkflowStudio() {
       [next[index], next[target]] = [next[target], next[index]];
       return next;
     });
-    setNotice("Order changed in this local draft.");
+    setServerValidated(false);\n    setNotice("Order changed. Validate the updated definition before registration.");
   }
 
   function removeNode(nodeId: string) {
@@ -172,15 +172,15 @@ export default function WorkflowStudio() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
         <label style={{ display: "grid", gap: 5 }}>
           <span>Workflow name</span>
-          <input value={workflowName} maxLength={160} onChange={event => setWorkflowName(event.target.value)} />
+          <input value={workflowName} maxLength={160} onChange={event => { setServerValidated(false); setWorkflowName(event.target.value); }} />
         </label>
         <label style={{ display: "grid", gap: 5 }}>
           <span>Workflow ID</span>
-          <input value={workflowId} maxLength={128} onChange={event => setWorkflowId(event.target.value)} />
+          <input value={workflowId} maxLength={128} onChange={event => { setServerValidated(false); setWorkflowId(event.target.value); }} />
         </label>
         <label style={{ display: "grid", gap: 5 }}>
           <span>Immutable version</span>
-          <input value={version} onChange={event => setVersion(event.target.value)} />
+          <input value={version} onChange={event => { setServerValidated(false); setVersion(event.target.value); }} />
         </label>
       </div>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
