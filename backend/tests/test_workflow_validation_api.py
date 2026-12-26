@@ -173,3 +173,31 @@ def test_validation_grant_is_scoped_to_the_requested_workflow_id(tmp_path: Path)
     )
     assert response.status_code == 403
     assert response.json()["detail"]["reason"] == "no_matching_allow_policy"
+
+
+
+def test_validation_denies_when_policy_set_is_empty(tmp_path: Path) -> None:
+    app = configure_test_access(create_app(str(tmp_path / "no-grants.sqlite3")))
+    app.state.authorization_policies = []
+    response = TestClient(app).post(
+        "/v1/workflows/validate", json={"definition": EXAMPLE}
+    )
+    assert response.status_code == 403
+    assert response.json()["detail"]["reason"] == "no_matching_allow_policy"
+
+
+def test_missing_workflow_id_uses_non_privileged_draft_resource(tmp_path: Path) -> None:
+    app = configure_test_access(create_app(str(tmp_path / "draft-resource.sqlite3")))
+    grant = next(
+        policy for policy in app.state.authorization_policies
+        if policy["capability_id"] == "workflow.registry"
+        and policy["actions"] == ["workflow.validate"]
+    )
+    grant["resource_ids"] = ["lead-enrichment"]
+    definition = copy.deepcopy(EXAMPLE)
+    definition.pop("workflow_id")
+    response = TestClient(app).post(
+        "/v1/workflows/validate", json={"definition": definition}
+    )
+    assert response.status_code == 403
+    assert response.json()["detail"]["reason"] == "no_matching_allow_policy"
