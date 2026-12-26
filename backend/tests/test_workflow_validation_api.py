@@ -1,0 +1,70 @@
+from __future__ import annotations
+
+import copy
+import json
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import create_app
+from auth_helpers import configure_test_access
+
+ROOT = Path(__file__).resolve().parents[2]
+EXAMPLE = json.loads((ROOT / "examples" / "workflow-graph-v1.json").read_text(encoding="utf-8"))
+
+
+def client_for(tmp_path: Path) -> TestClient:
+    return TestClient(configure_test_access(create_app(str(tmp_path / "validation.sqlite3"))))
+
+
+def test_validate_accepts_canonical_workflow_without_persisting(tmp_path: Path) -> None:
+    client = client_for(tmp_path)
+    response = client.post("/v1/workflows/validate", json={"definition": EXAMPLE})
+    assert response.status_code == 200
+    assert response.json() == {"valid": True, "errors": []}
+    assert client.get("/v1/workflows").json()["items"] == []
+
+
+@pytest.mark.parametrize(
+    ("mutation", "expected_path"),
+    [
+        ({"workflow_id": "INVALID ID"}, "$.workflow_id"),
+        ({"version": "latest"}, "$.version"),
+        ({"name": ""}, "$.name"),
+        ({"entry_node_id": "missing-node"}, "$.entry_node_id"),
+        ({"nodes": []}, "$.nodes"),
+        ({"nodes": [{"node_id": "n1", "type": "script", "name": "Unsafe"}]}, "$.nodes[0].type"),
+        ({"nodes": [{"node_id": "n1", "type": "trigger", "name": "Start"}, {"node_id": "n1", "type": "tool", "name": "Dup", "capability_ref": "lead-enrichment@1.2.0", "input": {}}]}, "$.nodes[1].node_id"),
+        ({"edges": [{"source_node_id": "missing", "target_node_id": "enrich-lead", "kind": "success"}]}, "$.edges[0].source_node_id"),
+        ({"edges": [{"source_node_id": "trigger-manual", "target_node_id": "missing", "kind": "success"}]}, "$.edges[0].target_node_id"),
+        ({"edges": [{"source_node_id": "trigger-manual", "target_node_id": "enrich-lead", "kind": "failure"}]}, "$.edges[0].kind"),
+    ],
+)
+def test_validate_returns_structured_errors_for_invalid_graphs(
+    tmp_path: Path, mutation: dict, expected_path: str
+) -> None:
+    definition = copy.deepcopy(EXAMPLE)
+    definition.update(mutation)
+    response = client_for(tmp_path).post("/v1/workflows/validate", json={"definition": definition})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["valid"] is False
+    assert any(error["path"] == expected_path for error in payload["errors"])
+
+
+def test_validate_does_not_claim_capability_is_active(tmp_path: Path) -> None:
+    definition = copy.deepcopy(EXAMPLE)
+    definition["nodes"][1]["capability_ref"] = "not-registered@9.9.9"
+    client = client_for(tmp_path)
+    response = client.post("/v1/workflows/validate", json={"definition": definition})
+    assert response.status_code == 200
+    assert response.json()["valid"] is True
+    registered = client.post("/v1/workflows", json={"definition": definition})
+    assert registered.status_code == 422
+
+
+def test_validation_requires_authentication(tmp_path: Path) -> None:
+    app = create_app(str(tmp_path / "unauthenticated.sqlite3"))
+    response = TestClient(app).post("/v1/workflows/validate", json={"definition": EXAMPLE})
+    assert response.status_code in (401, 403)
