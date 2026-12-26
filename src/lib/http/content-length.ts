@@ -10,3 +10,9 @@ export function parseDeclaredContentLength(value: string | null): DeclaredLength
   const bytes = Number(value);
   return Number.isSafeInteger(bytes) ? { kind: "valid", bytes } : { kind: "invalid" };
 }
+
+/** Verify a declared length against the number of bytes actually consumed. */
+export function matchesDeclaredContentLength(declared: DeclaredLength, actualBytes: number): boolean {
+  if (!Number.isSafeInteger(actualBytes) || actualBytes < 0 || declared.kind === "invalid") return false;
+  return declared.kind === "absent" || declared.bytes === actualBytes;
+}
