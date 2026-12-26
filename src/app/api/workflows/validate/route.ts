@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
   }
 
   const contentType = request.headers.get("content-type") || "";
-  if (!/^application\\/json(?:\\s*;|$)/i.test(contentType.trim())) {
+  if (!/^application\/json(?:\s*;|$)/i.test(contentType.trim())) {
     return NextResponse.json({ detail: "Content-Type must be application/json" }, { status: 415 });
   }
   const rawLength = request.headers.get("content-length");
@@ -90,7 +90,10 @@ export async function POST(request: NextRequest) {
       }
       chunks.push(value);
     }
-    if (declaredLength !== null && declaredLength !== totalBytes) {\n      return NextResponse.json({ detail: "Content-Length does not match the request body" }, { status: 400 });\n    }\n    const bytes = new Uint8Array(totalBytes);
+    if (declaredLength !== null && declaredLength !== totalBytes) {
+      return NextResponse.json({ detail: "Content-Length does not match the request body" }, { status: 400 });
+    }
+    const bytes = new Uint8Array(totalBytes);
     let offset = 0;
     for (const chunk of chunks) {
       bytes.set(chunk, offset);
@@ -125,7 +128,7 @@ export async function POST(request: NextRequest) {
     const contentType = upstream.headers.get("content-type") || "";
     const rawResponseLength = upstream.headers.get("content-length");
     const responseLength = parseContentLength(rawResponseLength);
-    if (!/^application\\/json(?:\\s*;|$)/i.test(contentType.trim()) ||
+    if (!/^application\/json(?:\s*;|$)/i.test(contentType.trim()) ||
         (rawResponseLength !== null && responseLength === null) ||
         (responseLength !== null && responseLength > MAX_RESPONSE_BYTES)) {
       return NextResponse.json({ detail: "Workflow backend returned an unsupported response" }, { status: 502 });
