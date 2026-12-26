@@ -251,3 +251,22 @@ def test_factory_rejects_duplicate_capability_entries(tmp_path):
         "tenant-a", "user-a", role["version"])
     with pytest.raises(AgentFactoryError, match="unique"):
         generate_role_agents(context, registry, "tenant-a", "user-a", company, binding())
+
+
+def test_company_factory_keeps_generated_roles_scoped_to_each_department(tmp_path):
+    context, _, _ = setup(tmp_path)
+    company = create_company_hierarchy(
+        context,
+        "tenant-a",
+        "user-a",
+        {"name": "Beta", "industry": "Technology", "departments": ["Sales", "Finance"]},
+    )
+    roles = [
+        item for item in context.query_entities("tenant-a", entity_type="agent_role")
+        if item["entity_id"].startswith(company["company_id"] + ":")
+    ]
+    assert roles
+    assert all(":department:" in item["entity_id"] and ":agent:" in item["entity_id"] for item in roles)
+    assert any(":department:sales:agent:" in item["entity_id"] for item in roles)
+    assert any(":department:finance:agent:" in item["entity_id"] for item in roles)
+    assert all(item["attributes"]["status"] == "draft" for item in roles)
