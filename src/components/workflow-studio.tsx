@@ -125,21 +125,14 @@ export default function WorkflowStudio() {
     setValidationBusy(true);
     setServerValidated(false);
     try {
-      const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 12_000);
-      let response: Response;
-      try {
-        response = await fetch("/api/workflows/validate", {
-          method: "POST",
-          headers: { "content-type": "application/json", accept: "application/json" },
-          credentials: "same-origin",
-          cache: "no-store",
-          signal: controller.signal,
-          body: JSON.stringify({ definition }),
-        });
-      } finally {
-        window.clearTimeout(timeout);
-      }
+      const response = await fetch("/api/workflows/validate", {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        credentials: "same-origin",
+        cache: "no-store",
+        signal: AbortSignal.timeout(12_000),
+        body: JSON.stringify({ definition }),
+      });
       let rawPayload: unknown;
       try {
         rawPayload = await response.json();
