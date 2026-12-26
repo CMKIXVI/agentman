@@ -17,6 +17,11 @@ RESPONSE_SCHEMA = json.loads((ROOT / "schemas" / "workflow-validation-response-v
 RESPONSE_VALIDATOR = Draft202012Validator(RESPONSE_SCHEMA)
 
 
+def assert_validation_contract(payload: dict) -> None:
+    RESPONSE_VALIDATOR.validate(payload)
+    assert payload["valid"] is (len(payload["errors"]) == 0)
+
+
 def client_for(tmp_path: Path) -> TestClient:
     return TestClient(configure_test_access(create_app(str(tmp_path / "validation.sqlite3"))))
 
@@ -25,7 +30,9 @@ def test_validate_accepts_canonical_workflow_without_persisting(tmp_path: Path) 
     client = client_for(tmp_path)
     response = client.post("/v1/workflows/validate", json={"definition": EXAMPLE})
     assert response.status_code == 200
-    assert response.json() == {"valid": True, "errors": []}
+    payload = response.json()
+    assert_validation_contract(payload)
+    assert payload == {"valid": True, "errors": []}
     assert client.app.state.workflow_artifacts.list("test-tenant") == []
 
 
@@ -44,7 +51,7 @@ def test_validate_accepts_canonical_workflow_without_persisting(tmp_path: Path) 
         ({"edges": [{"source_node_id": "trigger-manual", "target_node_id": "enrich-lead", "kind": "failure"}]}, "edges[0].kind"),
     ],
 )
-def test_validate_returns_structured_errors_for_invalid_graphs(
+def test_validate_returns_contract_conforming_errors_for_invalid_graphs(
     tmp_path: Path, mutation: dict, expected_path: str
 ) -> None:
     definition = copy.deepcopy(EXAMPLE)
@@ -52,6 +59,7 @@ def test_validate_returns_structured_errors_for_invalid_graphs(
     response = client_for(tmp_path).post("/v1/workflows/validate", json={"definition": definition})
     assert response.status_code == 200
     payload = response.json()
+    assert_validation_contract(payload)
     assert payload["valid"] is False
     assert any(error["path"] == expected_path for error in payload["errors"])
 
@@ -62,6 +70,7 @@ def test_validate_does_not_claim_capability_is_active(tmp_path: Path) -> None:
     client = client_for(tmp_path)
     response = client.post("/v1/workflows/validate", json={"definition": definition})
     assert response.status_code == 200
+    assert_validation_contract(response.json())
     assert response.json()["valid"] is True
     registered = client.post("/v1/workflows", json={"definition": definition})
     assert registered.status_code == 422
