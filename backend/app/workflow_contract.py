@@ -122,11 +122,8 @@ def validate_workflow(definition: Any) -> list[dict[str, str]]:
     elif node_by_id[entry].get("type") != "trigger":
         add("entry_node_id", "The entry node must be a trigger")
 
-    tool_nodes = [node for node in node_by_id.values() if node.get("type") == "tool"]
     agent_ref = definition.get("agent_ref")
-    if tool_nodes and (not isinstance(agent_ref, str) or not _AGENT_REF.fullmatch(agent_ref)):
-        add("agent_ref", "Tool workflows must pin agent_id@semantic_version")
-    elif agent_ref is not None and (not isinstance(agent_ref, str) or not _AGENT_REF.fullmatch(agent_ref)):
+    if agent_ref is not None and (not isinstance(agent_ref, str) or not _AGENT_REF.fullmatch(agent_ref)):
         add("agent_ref", "Must pin agent_id@semantic_version")
 
     edges = definition.get("edges")
