@@ -378,3 +378,11 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Move Iterator and Callable to collections.abc and normalize the workflow artifact registry import block.
 - [x] Normalize test imports in admission API, authentication, candidate-generation API, execution API, and workflow-validation API modules; promote candidate validation import to module scope.
 - [ ] Re-run Ruff and backend pytest after this correction; run 361 reported 29 Ruff findings and skipped pytest, so these edits are not yet verified.
+
+
+### Backend Ruff follow-up — run 374 (2026-12-27)
+
+- [x] Apply a second targeted import-normalization pass to service modules and API/test modules identified by the run 374 lint log.
+- [x] Replace the mutable Query(default=[]) endpoint declaration with an Annotated Query parameter and an explicit empty default.
+- [x] Simplify the single-exception AdmissionConflict handler and retain the existing HTTP 409 contract.
+- [ ] Re-run Ruff and pytest against the latest branch head; run 374 checked out an earlier push while later import corrections were still being committed.
