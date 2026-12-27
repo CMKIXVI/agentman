@@ -400,3 +400,16 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Move candidate-promotion imports ahead of capability modules and place experiment-comparison imports after evaluation imports, matching Ruff's exact module ordering.
 - [x] Preserve the split JSON Schema imports and optional lesson-tag query default introduced in the preceding correction.
 - [ ] Re-run Ruff and backend pytest against the commit containing this final ordering correction; run 405 still checked the prior API import order and skipped pytest.
+
+
+
+### Cancellation ownership and audit invariants (2026-12-27)
+
+- [x] Verify repeated cancellation of a running job preserves the first actor/timestamp and appends no duplicate transition.
+- [x] Verify a foreign tenant cannot cancel or distinguish another tenant's job from a missing job.
+- [x] Verify only the active lease owner/token can confirm termination while a lease exists.
+- [x] Verify successful terminal results and event histories cannot be rewritten by late cancellation.
+- [x] Verify SQLite event-ledger UPDATE and DELETE triggers reject mutation with the precise integrity error.
+- [x] Document the distinction between supervisor confirmation after lease expiry and proof that a partitioned process has stopped.
+- [ ] Run the focused worker/job regression module, Ruff, and full backend pytest; source-level test definitions are not passing-test evidence.
+- [ ] Preserve equivalent transactional and append-only guarantees when replacing the single-instance SQLite store with shared multi-instance persistence.
