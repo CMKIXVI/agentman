@@ -113,6 +113,11 @@ class AgentCapabilityAdmission:
                 );
                 CREATE INDEX IF NOT EXISTS idx_agent_capability_admission_events
                   ON agent_capability_admission_events(tenant_id,admission_id,created_at);
+                -- Match the event page's tenant/admission/time/id ordering in one index.
+                CREATE INDEX IF NOT EXISTS idx_agent_capability_admission_events_page
+                  ON agent_capability_admission_events(
+                    tenant_id,admission_id,created_at,event_id
+                  );
                 CREATE TRIGGER IF NOT EXISTS agent_capability_admission_events_no_update
                   BEFORE UPDATE ON agent_capability_admission_events
                   BEGIN SELECT RAISE(ABORT,'admission events are append-only'); END;
