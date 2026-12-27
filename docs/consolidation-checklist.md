@@ -270,3 +270,11 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Verify missing/foreign admission event reads return the non-disclosing 404 contract.
 - [x] Verify admission event collection requests require an authenticated active tenant.
 - [ ] Execute the focused API and service pagination test modules and record completed CI results; committed test definitions are not passing-test evidence.
+
+
+### Admission pagination continuation boundary (2026-12-27)
+
+- [x] Prevent a full page at the maximum accepted offset from advertising a continuation offset that the API itself rejects.
+- [x] Apply the same continuation rule to admission and append-only event collections.
+- [x] Add parameterized HTTP regression cases for ordinary pages, exact-boundary pages, maximum-offset pages, and short final pages.
+- [ ] Run focused admission API tests and backend Ruff/pytest in CI; source changes and test definitions are not execution evidence.
