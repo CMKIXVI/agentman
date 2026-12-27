@@ -347,3 +347,14 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Record the terminal cancellation transition with the `cancellation_won_completion_race` reason code.
 - [x] Add a deterministic regression test for cancellation committed immediately before worker completion.
 - [ ] Execute focused worker/job tests, Ruff, and full backend pytest; committed regression coverage is not passing-test evidence.
+
+
+### Durable cancellation recovery closure (2026-12-27)
+
+- [x] Finalize cancellation of a still-queued job atomically before any worker can claim it.
+- [x] Include expired `cancel_requested` leases in recovery and move them to terminal `cancelled` with a distinct audit reason.
+- [x] Clear the expired worker lease/fencing token and suppress any result when recovery finalizes cancellation.
+- [x] Preserve ambiguous-outcome failure for expired running jobs that were not cancelled; do not blindly retry possible side effects.
+- [x] Add regression coverage for queued cancellation, abandoned cancellation recovery, stale-worker completion rejection, and recovery idempotency.
+- [ ] Execute the focused execution-job/worker tests, Ruff, and complete backend CI; committed test definitions are not execution evidence.
+- [ ] Retain downstream idempotency and authorization for external side effects because lease expiry cannot prove a partitioned process has physically stopped.
