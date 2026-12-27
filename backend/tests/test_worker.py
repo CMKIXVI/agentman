@@ -4,7 +4,7 @@ import hashlib
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
-from threading import Event
+from threading import Event, Timer
 import time
 
 import pytest
@@ -404,6 +404,34 @@ def test_worker_terminates_capability_handler_at_hard_deadline(client):
     assert failed["state"] == "failed"
     assert failed["error_code"] == "provider_execution_failed"
     assert elapsed < 5
+
+def test_isolated_capability_handler_stops_when_cancellation_is_requested():
+    from app.worker import _run_capability_handler_isolated
+
+    context = CapabilityInvocationContext(
+        tenant_id="tenant-a",
+        subject_id="user-a",
+        capability_id="crm.contact.read",
+        version="1.0.0",
+        content_hash="a" * 64,
+        timeout_seconds=8,
+        deadline_monotonic=time.monotonic() + 8,
+    )
+    cancellation = Event()
+    timer = Timer(0.5, cancellation.set)
+    started = time.monotonic()
+    timer.start()
+    try:
+        with pytest.raises(RuntimeError, match="capability execution cancelled"):
+            _run_capability_handler_isolated(
+                capability_test_slow_handler, context, {}, cancellation
+            )
+    finally:
+        timer.cancel()
+        timer.join()
+    assert time.monotonic() - started < 5
+    assert cancellation.is_set()
+
 
 
 def enqueue_admitted_agent_capability(client, key="admitted-agent-capability", approve=True):
