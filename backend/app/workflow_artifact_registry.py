@@ -1,5 +1,6 @@
 """Tenant-scoped immutable workflow artifact registry."""
 from __future__ import annotations
+
 import hashlib
 import json
 import re
