@@ -65,3 +65,16 @@ downstream system. Handlers that perform consequential external writes must
 use downstream idempotency and authorization that can independently reject
 revoked grants. The process deadline and cancellation path bound local execution
 but do not provide transactional rollback for external side effects.
+
+
+## Durable cancellation integration
+
+The worker-level cancellation regression exercises the complete local path:
+a running durable job receives a tenant-scoped cancellation request, the worker's
+lease heartbeat observes it, the isolated handler is terminated and reaped, and
+the worker confirms the terminal `cancelled` state. The append-only job event
+stream must contain both `cancel_requested` and `cancelled` transitions.
+Cancellation observation is heartbeat-driven, so its latency is bounded by the
+configured heartbeat interval rather than being instantaneous. This does not
+provide rollback for downstream operations already accepted by an external
+system.
