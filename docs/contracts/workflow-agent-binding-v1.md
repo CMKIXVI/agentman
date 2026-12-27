@@ -10,7 +10,8 @@ the workflow artifact content hash.
 
 The field is optional at the validation boundary so previously registered
 workflow artifacts remain readable and can be migrated without rewriting
-persisted records. A workflow with tool nodes but without a valid `agent_ref`
+persisted records. When supplied during registration, the API resolves the exact
+agent version in the authenticated tenant before storing the workflow artifact. A workflow with tool nodes but without a valid `agent_ref`
 is not executable: the runtime fails closed before registering trusted
 capability actions.
 
