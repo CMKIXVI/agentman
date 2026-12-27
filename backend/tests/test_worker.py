@@ -909,8 +909,6 @@ def test_execution_job_event_ledger_rejects_update_and_delete(client):
 
 
 def _create_same_capability_job(service, *, subject_id="test-user", principal_type="user"):
-    artifact, _ = client_capability = (None, None)
-    del artifact, client_capability
     return service.create(
         tenant_id="test-tenant",
         subject_id=subject_id,
