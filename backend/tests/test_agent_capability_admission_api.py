@@ -7,8 +7,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from app.principal import Principal
-from app.authentication import require_authenticated_principal
 from auth_helpers import configure_test_access
 
 
@@ -29,7 +27,7 @@ def _client(tmp_path: Path) -> TestClient:
             "principal_ids": ["test-user"],
             "tenant_ids": ["test-tenant"],
             "actions": [action],
-            "resource_ids": ["runtime.test", "adm-missing"],
+            "resource_ids": ["runtime.test", "missing.agent", "adm-missing"],
             "created_at": "2026-11-12T00:00:00+00:00",
         })
     return TestClient(app)
@@ -43,7 +41,7 @@ def _register_agent(client: TestClient) -> tuple[str, str]:
     return manifest["agent_id"], manifest["version"]
 
 
-def test_admission_list_returns_bounded_empty_page(client_tmp_path: Path) -> None:
+def test_admission_list_returns_bounded_empty_page(tmp_path: Path) -> None:
     client = _client(client_tmp_path)
     agent_id, version = _register_agent(client)
     response = client.get(
