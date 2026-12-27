@@ -5,7 +5,7 @@ import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from threading import Event, Timer
+from threading import Event, Thread, Timer
 
 import pytest
 from auth_helpers import configure_test_access
@@ -590,3 +590,37 @@ def test_worker_rejects_each_tampered_admission_binding(client, field, value, st
     failed = client.app.state.execution_jobs.get(job["job_id"], "test-tenant")
     assert failed["state"] == "failed"
     assert failed["error_code"] == "provider_execution_failed"
+
+
+
+def test_worker_confirms_durable_cancellation_after_terminating_handler(client):
+    job = enqueue_capability(client, "worker-durable-cancellation", timeout_seconds=8)
+    worker = make_worker(
+        client,
+        capability_handlers={("provider.fake", "1.0.0"): capability_test_slow_handler},
+        lease_seconds=3,
+    )
+    worker_thread = Thread(target=worker.run_once)
+    worker_thread.start()
+    deadline = time.monotonic() + 4
+    while time.monotonic() < deadline:
+        current = client.app.state.execution_jobs.get(job["job_id"], "test-tenant")
+        if current["state"] == "running":
+            break
+        time.sleep(0.02)
+    else:
+        pytest.fail("worker did not start the durable job")
+
+    requested = client.app.state.execution_jobs.request_cancel(
+        job["job_id"], "test-tenant", "test-operator"
+    )
+    assert requested["state"] == "cancel_requested"
+    worker_thread.join(timeout=5)
+    assert not worker_thread.is_alive()
+
+    cancelled = client.app.state.execution_jobs.get(job["job_id"], "test-tenant")
+    assert cancelled["state"] == "cancelled"
+    events = client.app.state.execution_jobs.list_events(job["job_id"], "test-tenant")
+    assert [event["to_state"] for event in events][-2:] == [
+        "cancel_requested", "cancelled"
+    ]
