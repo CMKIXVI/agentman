@@ -97,3 +97,26 @@ Cancellation is state-aware and serialized with worker claim:
 Lease-expiry finalization fences stale workers from publishing a result through the durable job service. It cannot prove that a partitioned process stopped or reverse an external side effect already accepted downstream. Consequential handlers still require downstream authorization and idempotency.
 
 A worker failure racing with an already committed cancellation is also finalized as `cancelled` (reason `cancellation_won_failure_race`), not `failed`. Once recovery clears an expired lease token, late completion and failure attempts from that former lease owner are rejected. This preserves cancellation precedence without treating an unrequested, ambiguous running outcome as safe to retry.
+
+
+
+## Cancellation ownership and audit invariants
+
+A cancellation request is tenant-scoped and intentionally returns the same
+not-found outcome for a missing job and a job owned by another tenant. Repeated
+requests while cancellation is pending are idempotent: the first request's
+actor and timestamp remain authoritative and no duplicate transition event is
+appended. Requests against terminal jobs are no-ops and cannot rewrite a
+successful result or its event history.
+
+For a job with an active lease, only the current worker/lease-token pair may
+confirm local termination. A confirmation clears worker identity and lease
+fencing fields and appends the terminal event. A trusted supervisor may confirm
+only after recovery has established that no active lease token remains; lease
+expiry is not proof that a partitioned process physically stopped.
+
+The execution-job event ledger is protected by SQLite triggers against UPDATE
+and DELETE. Event corrections are represented by subsequent events, never by
+rewriting prior evidence. These guarantees apply to the single-instance SQLite
+service; a multi-instance deployment requires a shared transactional store
+with equivalent tenant, lease, and append-only constraints.
