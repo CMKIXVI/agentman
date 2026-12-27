@@ -393,3 +393,10 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Apply the exact Ruff/isort ordering for JSON Schema imports and the capability/experiment service import groups in the API composition root.
 - [x] Replace the lesson-recall mutable list default with an optional annotated query parameter and normalize absence to an empty tag list inside the handler.
 - [ ] Confirm a fresh CI run reports Ruff clean and proceeds to pytest; run 402 found one remaining API import-order issue and skipped pytest.
+
+
+### Backend Ruff API composition ordering follow-up (2026-12-27)
+
+- [x] Move candidate-promotion imports ahead of capability modules and place experiment-comparison imports after evaluation imports, matching Ruff's exact module ordering.
+- [x] Preserve the split JSON Schema imports and optional lesson-tag query default introduced in the preceding correction.
+- [ ] Re-run Ruff and backend pytest against the commit containing this final ordering correction; run 405 still checked the prior API import order and skipped pytest.
