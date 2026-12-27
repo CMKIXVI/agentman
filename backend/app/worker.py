@@ -14,7 +14,8 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Callable, Mapping
+from collections.abc import Callable, Mapping
+from typing import Any
 
 from .capability_process_limits import apply_capability_process_limits
 from .capability_secrets import (
@@ -90,7 +91,7 @@ def _capability_handler_child(connection: Any, handler: CapabilityHandler,
         if len(envelope) > 1_048_576:
             raise ValueError("capability handler result exceeds 1 MiB")
         connection.send_bytes(envelope)
-    except BaseException:
+    except Exception:
         try:
             connection.send_bytes(b'{"ok":false}')
         except (BrokenPipeError, OSError):
@@ -369,7 +370,7 @@ class ExecutionJobWorker:
             raise ValueError("capability registry is not configured in this worker")
         payload = job.get("payload")
         if not isinstance(payload, dict):
-            raise ValueError("capability job payload is invalid")
+            raise TypeError("capability job payload must be an object")
         admitted_agent = payload.get("execution_kind") == "capability_invocation"
         if admitted_agent:
             capability_id = payload.get("capability_id")
