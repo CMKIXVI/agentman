@@ -72,3 +72,8 @@ returns the same 404 for missing and foreign-tenant admissions.
 ## HTTP regression coverage
 
 The backend HTTP test suite exercises the bounded collection endpoints with an authenticated tenant principal. It checks the response envelope for an empty admission page, rejects out-of-range limits and offsets at request validation, returns 404 for an agent version outside the tenant registry, and verifies that admission-event reads do not disclose a missing or foreign admission. Unauthenticated event requests remain rejected.
+
+
+### Pagination continuation boundary
+
+The admission collection endpoints accept offsets through 100,000 and page sizes through 200. A full page at the maximum offset must terminate with `next_offset: null`, because the advertised next offset would be outside the accepted request range. A full page below that boundary advertises the next offset only when it remains within the supported range.
