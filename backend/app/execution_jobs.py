@@ -457,6 +457,22 @@ class DurableExecutionJobService:
             if row["state"] == "cancel_requested":
                 return self._record(row)
             now = _timestamp()
+            if row["state"] == "queued":
+                # The write transaction serializes cancellation against claim().
+                # A queued job has no worker or external side effect to terminate.
+                connection.execute(
+                    """UPDATE execution_jobs SET state='cancelled', cancel_requested_at=?,
+                    completed_at=?, updated_at=? WHERE job_id=? AND state='queued'""",
+                    (now, now, now, job_id),
+                )
+                updated = connection.execute(
+                    "SELECT * FROM execution_jobs WHERE job_id=?", (job_id,)
+                ).fetchone()
+                self._event(
+                    connection, updated, actor_id, "queued", "cancelled",
+                    "cancellation_confirmed_before_claim",
+                )
+                return self._record(updated)
             connection.execute(
                 "UPDATE execution_jobs SET state='cancel_requested', cancel_requested_at=?, updated_at=? WHERE job_id=?",
                 (now, now, job_id),
@@ -494,15 +510,29 @@ class DurableExecutionJobService:
 
     def recover_expired_leases(self, supervisor_id: str = "recovery") -> dict[str, int]:
         now = _timestamp()
-        counts = {"requeued_leased": 0, "failed_ambiguous_running": 0}
+        counts = {
+            "requeued_leased": 0,
+            "failed_ambiguous_running": 0,
+            "cancelled_after_cancel_request": 0,
+        }
         with self._connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
             expired = connection.execute(
                 """SELECT * FROM execution_jobs WHERE lease_expires_at<=?
-                AND state IN ('leased','running') ORDER BY created_at""", (now,)
+                AND state IN ('leased','running','cancel_requested') ORDER BY created_at""", (now,)
             ).fetchall()
             for row in expired:
-                if row["state"] == "leased":
+                if row["state"] == "cancel_requested":
+                    target = "cancelled"
+                    reason = "cancellation_confirmed_after_lease_expiry"
+                    connection.execute(
+                        """UPDATE execution_jobs SET state='cancelled', completed_at=?,
+                        updated_at=?, worker_id=NULL, lease_token=NULL, lease_expires_at=NULL,
+                        result_json=NULL WHERE job_id=? AND state='cancel_requested'""",
+                        (now, now, row["job_id"]),
+                    )
+                    counts["cancelled_after_cancel_request"] += 1
+                elif row["state"] == "leased":
                     target = "queued"
                     reason = "expired_lease_before_start"
                     connection.execute(
