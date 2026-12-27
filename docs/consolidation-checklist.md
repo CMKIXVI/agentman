@@ -386,3 +386,10 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Replace the mutable Query(default=[]) endpoint declaration with an Annotated Query parameter and an explicit empty default.
 - [x] Simplify the single-exception AdmissionConflict handler and retain the existing HTTP 409 contract.
 - [ ] Re-run Ruff and pytest against the latest branch head; run 374 checked out an earlier push while later import corrections were still being committed.
+
+
+### Backend Ruff final import-order correction (2026-12-27)
+
+- [x] Apply the exact Ruff/isort ordering for JSON Schema imports and the capability/experiment service import groups in the API composition root.
+- [x] Replace the lesson-recall mutable list default with an optional annotated query parameter and normalize absence to an empty tag list inside the handler.
+- [ ] Confirm a fresh CI run reports Ruff clean and proceeds to pytest; run 402 found one remaining API import-order issue and skipped pytest.
