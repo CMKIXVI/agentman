@@ -83,3 +83,15 @@ system.
 ## Cancellation versus completion race
 
 Durable job completion and cancellation requests are serialized by the job service transaction. If a cancellation request commits before the worker's completion transaction, the job becomes `cancelled`, the handler result is not published, and an append-only `cancellation_won_completion_race` event records the outcome. If completion commits first, later cancellation observes a terminal succeeded job and cannot rewrite it. This is a local durable-state guarantee; it does not roll back external side effects already accepted by a downstream system.
+
+
+## Durable cancellation finalization
+
+Cancellation is state-aware and serialized with worker claim:
+
+- A job still in `queued` is moved directly to terminal `cancelled` in the same transaction as the cancellation request. The claim transaction cannot subsequently acquire it.
+- A job already leased or running enters `cancel_requested`. The lease owner should stop local work and confirm cancellation.
+- If that worker disappears, lease recovery moves the expired `cancel_requested` job to terminal `cancelled`, clears the lease/fencing token, suppresses results, and appends `cancellation_confirmed_after_lease_expiry`.
+- An expired `running` job without a cancellation request remains a failed ambiguous outcome; recovery does not silently retry potentially side-effecting work.
+
+Lease-expiry finalization fences stale workers from publishing a result through the durable job service. It cannot prove that a partitioned process stopped or reverse an external side effect already accepted downstream. Consequential handlers still require downstream authorization and idempotency.
