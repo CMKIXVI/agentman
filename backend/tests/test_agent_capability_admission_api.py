@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.authentication import require_authenticated_principal
 from app.main import create_app
 from auth_helpers import configure_test_access
 
@@ -102,3 +104,71 @@ def test_admission_collection_requires_authentication(client_tmp_path: Path) -> 
         "/v1/agent-capability-admissions/adm-missing/events"
     )
     assert response.status_code in (401, 403)
+
+
+
+def test_admission_events_do_not_disclose_another_tenants_record(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    app = client.app
+    service = app.state.agent_capability_admissions
+    with sqlite3.connect(service.database_path) as db:
+        db.execute(
+            """INSERT INTO agent_capability_admissions
+            (admission_id,tenant_id,agent_id,agent_version,agent_hash,capability_id,
+             capability_version,capability_hash,workload_kind,handler_id,handler_version,
+             requested_by,approved_by,status,created_at,updated_at)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            ("adm-foreign", "test-tenant", "runtime.test", "1.0.0", "agent-hash",
+             "cap.example", "1.0.0", "cap-hash", "python", "handler", "1.0.0",
+             "requester", "approver", "approved", "2026-01-01T00:00:00+00:00",
+             "2026-01-01T00:00:00+00:00"),
+        )
+
+    app.state.tenants.create("other-tenant", "Other Tenant", "test-bootstrap")
+    app.state.tenants.transition("other-tenant", "active", "test-bootstrap")
+    app.state.authorization_policies.append({
+        "schema_version": "1.0.0",
+        "policy_id": "test.other-tenant.admission-events",
+        "version": "1.0.0",
+        "active": True,
+        "effect": "allow",
+        "capability_id": "agent.capability",
+        "principal_scope": "user",
+        "principal_ids": ["test-user"],
+        "tenant_ids": ["other-tenant"],
+        "actions": ["admission.events.read"],
+        "resource_ids": ["adm-foreign"],
+        "created_at": "2026-11-12T00:00:00+00:00",
+    })
+    app.dependency_overrides[require_authenticated_principal] = lambda: Principal(
+        "test-user", "user", "other-tenant"
+    )
+
+    response = client.get("/v1/agent-capability-admissions/adm-foreign/events")
+    assert response.status_code == 404
+    assert response.json()["detail"] == "admission was not found"
+
+
+@pytest.mark.parametrize("raw_limit", ["not-a-number", "1.5", "true"])
+def test_admission_events_reject_non_integer_query_values(
+    tmp_path: Path, raw_limit: str
+) -> None:
+    client = _client(tmp_path)
+    response = client.get(
+        "/v1/agent-capability-admissions/adm-missing/events",
+        params={"limit": raw_limit},
+    )
+    assert response.status_code == 422
+
+
+def test_admission_list_requires_authorization_even_for_valid_agent(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    agent_id, version = _register_agent(client)
+    client.app.state.authorization_policies = [
+        policy for policy in client.app.state.authorization_policies
+        if policy.get("actions") != ["admission.read"]
+    ]
+    response = client.get(
+        f"/v1/agents/{agent_id}/versions/{version}/capability-admissions"
+    )
+    assert response.status_code == 403
