@@ -43,10 +43,21 @@ need an agent pin. Existing tool workflows without `agent_ref` remain
 retrievable but fail closed at execution and must be re-registered as a new
 immutable workflow version with an explicit agent pin.
 
-## Remaining execution boundary
+## Worker dispatch enforcement and residual race
 
-Admission is checked before the workflow creates a durable capability job.
-A worker-side recheck at claim/start is still required to close the interval
-between job enqueue and actual handler execution if an admission is revoked
-while a job is queued. Until that check is implemented, deployments should
-treat worker-side revocation enforcement as an outstanding security gate.
+The worker independently re-resolves the admission after claiming and starting
+a durable job, immediately before loading the capability contract and invoking
+the statically registered handler. It compares the admission ID, agent and
+capability hashes, workload kind, handler ID, and handler version against the
+persisted job. It also reloads the tenant-owned immutable agent and capability
+artifacts and revalidates the capability input. A queued job whose admission
+has been revoked or whose immutable binding has drifted therefore fails before
+the handler is dispatched.
+
+This is a dispatch-time check, not a transaction held for the duration of the
+handler. A revocation that races after the worker's final admission lookup
+cannot retroactively stop an already-running external operation. Handlers that
+perform consequential external writes must use downstream idempotency and
+authorization that can independently reject revoked grants. The worker's
+process deadline limits runtime but does not provide transactional rollback
+for external side effects.
