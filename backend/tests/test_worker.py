@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -893,7 +894,7 @@ def test_execution_job_event_ledger_rejects_update_and_delete(client):
     event = service.list_events(job["job_id"], "test-tenant")[0]
 
     with service._connect() as connection:
-        with pytest.raises(Exception, match="append-only"):
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
             connection.execute(
                 "UPDATE execution_job_events SET reason_code=? WHERE event_id=?",
                 ("rewritten", event["event_id"]),
