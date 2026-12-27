@@ -299,5 +299,15 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Pass the workflow agent pin through direct execution, resume, and recovery paths; avoid capturing the first workflow's agent in a shared capability action closure.
 - [x] Add workflow-contract tests for valid, malformed, explicit-null, and legacy-absent agent references plus recovery-context tests.
 - [ ] Add end-to-end tests proving unapproved, revoked, hash-drifted, and handler-drifted admissions cannot enqueue workflow jobs.
-- [ ] Revalidate the admission at worker claim/start so revocation between job enqueue and execution prevents dispatch; the current workflow admission check occurs before job creation.
+- [x] Re-resolve the exact tenant-scoped admission in the worker after claim/start and before handler dispatch; compare admission ID, agent/capability hashes, workload kind, and trusted handler tuple against the durable job.
+- [ ] Close or explicitly constrain revocation racing after the worker's final admission lookup while a handler is already running; consequential handlers must enforce downstream authorization and idempotency.
 - [ ] Run focused workflow/admission pytest, Ruff, and full backend CI; committed tests are not execution evidence.
+
+
+### Worker admission dispatch enforcement (2026-12-27)
+
+- [x] Verify the worker re-resolves an admitted capability after job claim/start and before handler invocation.
+- [x] Add ten parameterized regression cases covering tampered admission ID, agent ID/version/hash, capability ID/version/hash, workload hash, and trusted handler ID/version.
+- [x] Document that queued revocation or binding drift fails before dispatch.
+- [x] Document the remaining in-flight race: a revocation after final lookup cannot roll back an already-running external side effect; consequential handlers require downstream authorization and idempotency.
+- [ ] Run focused worker pytest, Ruff, and the complete backend suite; test definitions and source readback are not execution evidence.
