@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import hashlib
-from concurrent.futures import ThreadPoolExecutor
 import json
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Event, Timer
-import time
 
 import pytest
 from auth_helpers import configure_test_access
@@ -13,7 +13,11 @@ from fastapi.testclient import TestClient
 
 from app.execution import DeterministicFakeProvider
 from app.main import create_app
-from app.worker import CapabilityInvocationContext, ExecutionJobWorker
+from app.worker import (
+    CapabilityInvocationContext,
+    ExecutionJobWorker,
+    _run_capability_handler_isolated,
+)
 
 
 @pytest.fixture
@@ -406,8 +410,6 @@ def test_worker_terminates_capability_handler_at_hard_deadline(client):
     assert elapsed < 5
 
 def test_isolated_capability_handler_stops_when_cancellation_is_requested():
-    from app.worker import _run_capability_handler_isolated
-
     context = CapabilityInvocationContext(
         tenant_id="tenant-a",
         subject_id="user-a",
