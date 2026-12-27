@@ -120,3 +120,16 @@ and DELETE. Event corrections are represented by subsequent events, never by
 rewriting prior evidence. These guarantees apply to the single-instance SQLite
 service; a multi-instance deployment requires a shared transactional store
 with equivalent tenant, lease, and append-only constraints.
+
+
+## Durable-job idempotency principal binding
+
+An idempotency key is unique within a tenant, but its request fingerprint also
+includes the authenticated subject ID and principal type. Replaying the same
+key with the same principal and identical workload request returns the original
+job. Reusing that key from a different subject or principal type is a conflict,
+even when the workload payload is otherwise byte-for-byte equivalent. This
+prevents a tenant peer from using a guessed or leaked key to obtain another
+principal's job identifier and record. The key remains hashed at rest; the
+subject binding is part of the canonical request fingerprint, not the key
+storage value.
