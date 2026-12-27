@@ -249,3 +249,14 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Add focused SQLite-backed tests for page boundaries, stable pagination, tenant isolation, foreign-tenant event reads, and revocation scope.
 - [x] Document the compatibility path and recommended bounded methods in the v1 admission contract.
 - [ ] Run focused pytest, Ruff, and the full backend CI workflow; committed test coverage is not execution evidence.
+
+
+### Capability admission HTTP pagination (2026-12-27)
+
+- [x] Expose bounded admission listing through the existing tenant-authorized FastAPI route using `list_page`.
+- [x] Expose bounded append-only event listing through the existing tenant-authorized FastAPI route using `events_page`.
+- [x] Constrain HTTP `limit` and `offset` query parameters before service invocation.
+- [x] Return stable pagination metadata (`items`, `limit`, `offset`, `next_offset`) without returning an unbounded total count.
+- [x] Document the HTTP query and response contract, including the empty-page termination rule.
+- [ ] Add HTTP-level tests for defaults, bounds, tenant authorization, page metadata, and missing/foreign admission equivalence.
+- [ ] Run focused backend pytest and Ruff; route implementation and committed test definitions are not execution evidence.
