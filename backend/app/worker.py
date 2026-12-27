@@ -117,8 +117,9 @@ def _run_capability_handler_isolated(
     handler: CapabilityHandler,
     context: CapabilityInvocationContext,
     value: Any,
+    cancel_requested: threading.Event | None = None,
 ) -> Any:
-    """Execute a trusted importable handler with a parent-enforced hard deadline."""
+    """Execute a trusted handler with parent-enforced deadline and cancellation."""
     process_context = multiprocessing.get_context("spawn")
     receive, send = process_context.Pipe(duplex=False)
     process = process_context.Process(
@@ -129,9 +130,16 @@ def _run_capability_handler_isolated(
     try:
         process.start()
         send.close()
-        if not receive.poll(context.remaining_seconds()):
-            _stop_capability_process(process)
-            raise TimeoutError("capability handler exceeded its execution deadline")
+        while True:
+            if cancel_requested is not None and cancel_requested.is_set():
+                _stop_capability_process(process)
+                raise RuntimeError("capability execution cancelled")
+            remaining = context.remaining_seconds()
+            if remaining <= 0:
+                _stop_capability_process(process)
+                raise TimeoutError("capability handler exceeded its execution deadline")
+            if receive.poll(min(0.1, remaining)):
+                break
         try:
             payload = receive.recv_bytes(1_048_576)
         except EOFError as exc:
@@ -240,7 +248,7 @@ class ExecutionJobWorker:
         )
         heartbeat_thread.start()
         try:
-            result = self._dispatch(claim)
+            result = self._dispatch(claim, cancel_requested)
             if lease_lost.is_set():
                 LOGGER.warning(
                     "Lease lost during execution for job %s; leaving outcome for recovery",
@@ -305,7 +313,9 @@ class ExecutionJobWorker:
                 LOGGER.exception("Lease heartbeat failed for job %s", lease["job_id"])
                 return
 
-    def _dispatch(self, job: dict[str, Any]) -> dict[str, Any]:
+    def _dispatch(
+        self, job: dict[str, Any], cancel_requested: threading.Event | None = None
+    ) -> dict[str, Any]:
         if job["workload_kind"] != "provider_invocation":
             raise ValueError("worker does not support this workload kind")
         payload = job.get("payload")
@@ -313,7 +323,7 @@ class ExecutionJobWorker:
             isinstance(job.get("workload_ref"), str)
             and job["workload_ref"].startswith("capability:")
         ) or (isinstance(payload, dict) and payload.get("execution_kind") == "capability_invocation"):
-            return self._dispatch_capability(job)
+            return self._dispatch_capability(job, cancel_requested)
         allowed = {
             (provider_id, version)
             for kind, provider_id, version in self.jobs.allowed_handlers
@@ -351,7 +361,9 @@ class ExecutionJobWorker:
         }
 
 
-    def _dispatch_capability(self, job: dict[str, Any]) -> dict[str, Any]:
+    def _dispatch_capability(
+        self, job: dict[str, Any], cancel_requested: threading.Event | None = None
+    ) -> dict[str, Any]:
         """Execute through a reviewed, statically registered capability callable."""
         if self.capabilities is None:
             raise ValueError("capability registry is not configured in this worker")
@@ -452,7 +464,9 @@ class ExecutionJobWorker:
             deadline_monotonic=time.monotonic() + contract["timeout_seconds"],
             secret_broker=self.secret_broker,
         )
-        output = _run_capability_handler_isolated(handler, context, payload["input"])
+        output = _run_capability_handler_isolated(
+            handler, context, payload["input"], cancel_requested
+        )
         try:
             Draft202012Validator(contract["output_schema"]).validate(output)
         except JSONSchemaValidationError as exc:
