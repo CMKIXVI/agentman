@@ -12,7 +12,7 @@ from auth_helpers import configure_test_access
 from fastapi.testclient import TestClient
 
 from app.execution import DeterministicFakeProvider
-from app.execution_jobs import JobLeaseError
+from app.execution_jobs import JobLeaseError, JobNotFoundError
 from app.main import create_app
 from app.worker import (
     CapabilityInvocationContext,
@@ -793,3 +793,115 @@ def test_queued_cancellation_request_is_idempotent(client):
     events = service.list_events(job["job_id"], "test-tenant")
     assert [event["to_state"] for event in events] == ["queued", "cancelled"]
     assert events[-1]["actor_id"] == "operator-one"
+
+
+
+def test_running_cancellation_is_idempotent_and_preserves_first_actor(client):
+    job = enqueue_capability(client, "running-cancel-idempotent")
+    service = client.app.state.execution_jobs
+    claim = service.claim("cancel-owner", lease_seconds=10)
+    assert claim is not None
+    service.start(job["job_id"], "test-tenant", "cancel-owner", claim["lease_token"])
+
+    first = service.request_cancel(job["job_id"], "test-tenant", "first-operator")
+    second = service.request_cancel(job["job_id"], "test-tenant", "second-operator")
+
+    assert first["state"] == second["state"] == "cancel_requested"
+    assert first["cancel_requested_at"] == second["cancel_requested_at"]
+    events = service.list_events(job["job_id"], "test-tenant")
+    assert [event["to_state"] for event in events] == [
+        "queued", "leased", "running", "cancel_requested"
+    ]
+    assert events[-1]["actor_id"] == "first-operator"
+
+
+def test_cancellation_request_does_not_disclose_foreign_tenant_job(client):
+    job = enqueue_capability(client, "foreign-tenant-cancel")
+    service = client.app.state.execution_jobs
+
+    with pytest.raises(JobNotFoundError):
+        service.request_cancel(job["job_id"], "another-tenant", "other-operator")
+
+    assert service.get(job["job_id"], "test-tenant")["state"] == "queued"
+    assert len(service.list_events(job["job_id"], "test-tenant")) == 1
+
+
+def test_only_current_lease_owner_can_confirm_running_cancellation(client):
+    job = enqueue_capability(client, "cancel-confirm-owner")
+    service = client.app.state.execution_jobs
+    claim = service.claim("actual-owner", lease_seconds=10)
+    assert claim is not None
+    service.start(job["job_id"], "test-tenant", "actual-owner", claim["lease_token"])
+    service.request_cancel(job["job_id"], "test-tenant", "operator")
+
+    with pytest.raises(JobLeaseError, match="lease owner"):
+        service.confirm_cancel(
+            job["job_id"], "test-tenant", "untrusted-supervisor",
+            worker_id="different-worker", lease_token=claim["lease_token"],
+        )
+
+    assert service.get(job["job_id"], "test-tenant")["state"] == "cancel_requested"
+
+
+def test_lease_owner_confirmation_clears_worker_fencing_fields(client):
+    job = enqueue_capability(client, "cancel-confirm-clears-lease")
+    service = client.app.state.execution_jobs
+    claim = service.claim("confirming-owner", lease_seconds=10)
+    assert claim is not None
+    service.start(job["job_id"], "test-tenant", "confirming-owner", claim["lease_token"])
+    service.request_cancel(job["job_id"], "test-tenant", "operator")
+
+    cancelled = service.confirm_cancel(
+        job["job_id"], "test-tenant", "confirming-owner",
+        worker_id="confirming-owner", lease_token=claim["lease_token"],
+    )
+
+    assert cancelled["state"] == "cancelled"
+    with service._connect() as connection:
+        row = connection.execute(
+            "SELECT worker_id, lease_token, lease_expires_at, result_json "
+            "FROM execution_jobs WHERE job_id=?",
+            (job["job_id"],),
+        ).fetchone()
+    assert tuple(row) == (None, None, None, None)
+    events = service.list_events(job["job_id"], "test-tenant")
+    assert events[-1]["reason_code"] == "termination_confirmed"
+
+
+def test_terminal_success_cannot_be_rewritten_by_late_cancellation(client):
+    job = enqueue_capability(client, "late-cancel-after-success")
+    service = client.app.state.execution_jobs
+    claim = service.claim("successful-worker", lease_seconds=10)
+    assert claim is not None
+    service.start(job["job_id"], "test-tenant", "successful-worker", claim["lease_token"])
+    succeeded = service.complete(
+        job["job_id"], "test-tenant", "successful-worker", claim["lease_token"],
+        {"output": {"name": "completed"}},
+    )
+    events_before = service.list_events(job["job_id"], "test-tenant")
+
+    late_cancel = service.request_cancel(job["job_id"], "test-tenant", "late-operator")
+
+    assert succeeded["state"] == late_cancel["state"] == "succeeded"
+    assert late_cancel["result"] == {"output": {"name": "completed"}}
+    assert service.list_events(job["job_id"], "test-tenant") == events_before
+
+
+def test_execution_job_event_ledger_rejects_update_and_delete(client):
+    job = enqueue_capability(client, "append-only-job-ledger")
+    service = client.app.state.execution_jobs
+    event = service.list_events(job["job_id"], "test-tenant")[0]
+
+    with service._connect() as connection:
+        with pytest.raises(Exception, match="append-only"):
+            connection.execute(
+                "UPDATE execution_job_events SET reason_code=? WHERE event_id=?",
+                ("rewritten", event["event_id"]),
+            )
+    with service._connect() as connection:
+        with pytest.raises(Exception, match="append-only"):
+            connection.execute(
+                "DELETE FROM execution_job_events WHERE event_id=?",
+                (event["event_id"],),
+            )
+    assert service.list_events(job["job_id"], "test-tenant")[0]["reason_code"] == "job_admitted"
