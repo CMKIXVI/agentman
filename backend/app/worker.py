@@ -13,24 +13,24 @@ import signal
 import threading
 import time
 import uuid
-from dataclasses import dataclass, field
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 from typing import Any
 
+from jsonschema import Draft202012Validator
+from jsonschema import ValidationError as JSONSchemaValidationError
+
 from .capability_process_limits import apply_capability_process_limits
+from .capability_registry import CapabilityRegistry
 from .capability_secrets import (
     CapabilitySecretBroker,
     CapabilitySecretRequest,
     DenyAllCapabilitySecretBroker,
     validate_secret_request,
 )
-
-from jsonschema import Draft202012Validator, ValidationError as JSONSchemaValidationError
-
 from .execution import ExecutionService
 from .execution_jobs import DurableExecutionJobService, JobLeaseError
 from .registry import AgentRegistry
-from .capability_registry import CapabilityRegistry
 
 LOGGER = logging.getLogger("agentman.worker")
 
