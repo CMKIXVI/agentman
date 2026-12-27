@@ -1783,7 +1783,7 @@ def create_app(database_path: str | None = None) -> FastAPI:
         }
         workload_hash = hashlib.sha256(
             json.dumps(workload_definition, sort_keys=True, separators=(",", ":"),
-                       ensure_ascii=False, allow_nan=False).encode("utf-8")
+                       ensure_ascii=False, allow_nan=False).encode()
         ).hexdigest()
         submitted_results: list[dict[str, Any]] = []
         case_evidence: list[dict[str, Any]] = []
@@ -1791,11 +1791,11 @@ def create_app(database_path: str | None = None) -> FastAPI:
             case_id = case["case_id"]
             input_hash = hashlib.sha256(
                 json.dumps({"input": case["input"]}, sort_keys=True, separators=(",", ":"),
-                           ensure_ascii=False, allow_nan=False).encode("utf-8")
+                           ensure_ascii=False, allow_nan=False).encode()
             ).hexdigest()
             case_key = hashlib.sha256(
                 f"{idempotency_key}:{principal.tenant_id}:{agent_id}:{artifact.content_hash}:"
-                f"{profile_record['content_hash']}:{case_id}".encode("utf-8")
+                f"{profile_record['content_hash']}:{case_id}".encode()
             ).hexdigest()
             try:
                 execution = app.state.executions.execute(
@@ -1848,7 +1848,7 @@ def create_app(database_path: str | None = None) -> FastAPI:
                     json.dumps(
                         {"output": executed.get("output")}, sort_keys=True,
                         separators=(",", ":"), ensure_ascii=False, allow_nan=False,
-                    ).encode("utf-8")
+                    ).encode()
                 ).hexdigest(),
                 "provider_id": executed.get("provider_id"),
                 "model_id": executed.get("model_id"),
