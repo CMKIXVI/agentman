@@ -413,3 +413,12 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Document the distinction between supervisor confirmation after lease expiry and proof that a partitioned process has stopped.
 - [ ] Run the focused worker/job regression module, Ruff, and full backend pytest; source-level test definitions are not passing-test evidence.
 - [ ] Preserve equivalent transactional and append-only guarantees when replacing the single-instance SQLite store with shared multi-instance persistence.
+
+
+### Durable-job idempotency principal isolation (2026-12-27)
+
+- [x] Include authenticated subject ID and principal type in the canonical durable-job request fingerprint while retaining tenant-scoped hashed idempotency keys.
+- [x] Preserve same-principal identical-request replay behavior.
+- [x] Reject reuse of the same tenant key by a different subject or principal type.
+- [x] Add focused regression tests for replay stability and cross-principal conflict.
+- [ ] Run the focused worker tests, Ruff, and full backend suite in CI; source changes are not passing-test evidence.
