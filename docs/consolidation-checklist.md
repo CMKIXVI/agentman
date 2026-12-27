@@ -368,3 +368,13 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Cover queued cancellation, expired cancellation recovery, stale completion/failure rejection, recovery idempotency, and cancellation-versus-failure ordering.
 - [ ] Run focused execution-job/worker pytest, Ruff, and full backend CI; source-level regression tests are not passing-test evidence.
 - [ ] Validate downstream idempotency for handlers with external effects; local lease fencing cannot reverse an operation accepted by another service.
+
+
+### Backend Ruff recovery — run 361 findings (2026-12-27)
+
+- [x] Remove redundant string replacement before Python's ISO-8601 parser; supported Python accepts the UTC Z designator directly.
+- [x] Keep broad exception containment only at explicit isolation boundaries: child-process handler serialization, per-run recovery, and durable workflow failure recording; annotate each intentional boundary with its reason.
+- [x] Use TypeError for a non-object recovery context.
+- [x] Move Iterator and Callable to collections.abc and normalize the workflow artifact registry import block.
+- [x] Normalize test imports in admission API, authentication, candidate-generation API, execution API, and workflow-validation API modules; promote candidate validation import to module scope.
+- [ ] Re-run Ruff and backend pytest after this correction; run 361 reported 29 Ruff findings and skipped pytest, so these edits are not yet verified.
