@@ -595,6 +595,32 @@ def test_worker_rejects_each_tampered_admission_binding(client, field, value, st
 
 
 
+
+def test_durable_cancellation_wins_completion_race(client):
+    job = enqueue_capability(client, "worker-cancel-completion-race")
+    service = client.app.state.execution_jobs
+    claim = service.claim("race-worker", lease_seconds=10)
+    assert claim is not None and claim["job_id"] == job["job_id"]
+    service.start(job["job_id"], "test-tenant", "race-worker", claim["lease_token"])
+    requested = service.request_cancel(
+        job["job_id"], "test-tenant", "test-operator"
+    )
+    assert requested["state"] == "cancel_requested"
+
+    completed = service.complete(
+        job["job_id"], "test-tenant", "race-worker", claim["lease_token"],
+        {"output": {"name": "must-not-be-published"}},
+    )
+
+    assert completed["state"] == "cancelled"
+    assert completed["result"] is None
+    events = service.list_events(job["job_id"], "test-tenant")
+    assert [event["to_state"] for event in events][-2:] == [
+        "cancel_requested", "cancelled"
+    ]
+    assert events[-1]["reason_code"] == "cancellation_won_completion_race"
+
+
 def test_worker_confirms_durable_cancellation_after_terminating_handler(client):
     job = enqueue_capability(client, "worker-durable-cancellation", timeout_seconds=8)
     worker = make_worker(
