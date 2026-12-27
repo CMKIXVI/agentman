@@ -7,22 +7,27 @@ import hmac
 import json
 import os
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
-from pydantic import BaseModel, ConfigDict, Field
 from jsonschema import Draft202012Validator, ValidationError as JSONSchemaValidationError
+from pydantic import BaseModel, ConfigDict, Field
 
+from .agent_capability_admission import (
+    AdmissionConflict,
+    AdmissionError,
+    AdmissionNotFound,
+    AgentCapabilityAdmission,
+)
+from .agent_factory import AgentFactoryError, generate_role_agents
 from .authentication import require_authenticated_principal
 from .authorization import authorize_capability
 from .authorization_audit import AuthorizationAuditStore
 from .authorization_policy import validate_authorization_policy
-from .context_assembly import ContextAssemblyService, ContextAssemblyValidationError
-from .cognitive_runtime import (
-    CognitiveRunConflictError,
-    CognitiveRunNotFoundError,
-    CognitiveRunService,
-    CognitiveRunValidationError,
+from .capability_lifecycle import (
+    CapabilityDependencyError,
+    CapabilityLifecycle,
+    CapabilityLifecycleConflict,
 )
 from .capability_registry import (
     CapabilityConflictError,
@@ -30,16 +35,25 @@ from .capability_registry import (
     CapabilityRegistry,
     CapabilityValidationError,
 )
-from .capability_lifecycle import CapabilityDependencyError, CapabilityLifecycle, CapabilityLifecycleConflict
-from .candidate_promotion import (
-    CandidatePromotionConflictError, CandidatePromotionNotFoundError,
-    CandidatePromotionService, CandidatePromotionValidationError,
-)
 from .candidate_generation import (
     CandidateConflictError,
     CandidateGenerationService,
     CandidateValidationError,
 )
+from .candidate_promotion import (
+    CandidatePromotionConflictError,
+    CandidatePromotionNotFoundError,
+    CandidatePromotionService,
+    CandidatePromotionValidationError,
+)
+from .cognitive_runtime import (
+    CognitiveRunConflictError,
+    CognitiveRunNotFoundError,
+    CognitiveRunService,
+    CognitiveRunValidationError,
+)
+from .company_factory import create_company_hierarchy
+from .context_assembly import ContextAssemblyService, ContextAssemblyValidationError
 from .enterprise_context import (
     ContextConflictError,
     ContextNotFoundError,
@@ -80,25 +94,34 @@ from .experience import (
 )
 from .learning import derive_experience_lessons
 from .lesson_governance import (
-    LessonReviewConflictError, LessonReviewNotFoundError,
-    LessonReviewService, LessonReviewValidationError,
+    LessonReviewConflictError,
+    LessonReviewNotFoundError,
+    LessonReviewService,
+    LessonReviewValidationError,
 )
-from .openai_provider import OpenAICompatibleProvider
 from .model_routing import ModelInventoryItem, route_model
+from .openai_provider import OpenAICompatibleProvider
+from .postgresql_connectors import PostgreSQLConnectorRegistry
 from .postgresql_ingestion import PostgreSQLSnapshotIngestion
 from .postgresql_provenance import PostgreSQLProvenanceVerifier
-from .postgresql_connectors import PostgreSQLConnectorRegistry
 from .principal import Principal
 from .registry import AgentNotFoundError, AgentRegistry, VersionConflictError
 from .tenant_registry import TenantNotFoundError, TenantRegistry
 from .validation import validate_evaluation_profile, validate_manifest
-from .workflow_artifact_registry import (WorkflowArtifactConflictError, WorkflowArtifactNotFoundError, WorkflowArtifactRegistry, WorkflowArtifactValidationError)
+from .workflow_artifact_registry import (
+    WorkflowArtifactConflictError,
+    WorkflowArtifactNotFoundError,
+    WorkflowArtifactRegistry,
+    WorkflowArtifactValidationError,
+)
 from .workflow_contract import validate_workflow
-from .workflow_runtime import DurableWorkflowRuntime, WorkflowRunConflict, WorkflowRunNotFound, WorkflowRunActionUnavailable
 from .workflow_recovery import WorkflowRecoveryCoordinator
-from .company_factory import create_company_hierarchy
-from .agent_factory import AgentFactoryError, generate_role_agents
-from .agent_capability_admission import AgentCapabilityAdmission, AdmissionError, AdmissionConflict, AdmissionNotFound
+from .workflow_runtime import (
+    DurableWorkflowRuntime,
+    WorkflowRunActionUnavailable,
+    WorkflowRunConflict,
+    WorkflowRunNotFound,
+)
 
 
 def require_active_tenant_principal(
@@ -2032,7 +2055,7 @@ def create_app(database_path: str | None = None) -> FastAPI:
     @app.get("/v1/agents/{agent_id}/memory/lessons")
     def recall_agent_lessons(
         agent_id: str,
-        tags: list[str] = Query(default=[]),
+        tags: Annotated[list[str], Query()] = [],
         search: str | None = Query(default=None, max_length=128),
         min_confidence: float = Query(default=0.0, ge=0.0, le=1.0),
         profile_id: str | None = Query(default=None, max_length=128),
@@ -2617,7 +2640,7 @@ def create_app(database_path: str | None = None) -> FastAPI:
                 principal.tenant_id, agent_id, version, request.capability_id,
                 request.capability_version, principal.subject_id)
             return {**record, "created": created}
-        except (AdmissionConflict,) as exc:
+        except AdmissionConflict as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
         except CapabilityNotFoundError as exc:
             raise HTTPException(status_code=404, detail="Capability version not found") from exc
