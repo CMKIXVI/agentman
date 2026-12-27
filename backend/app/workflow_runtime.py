@@ -11,7 +11,8 @@ import sqlite3
 import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from .registry import canonical_json
 
@@ -212,7 +213,7 @@ class DurableWorkflowRuntime:
                         (canonical_json(node_input), canonical_json(output), _now(), _now(), run["run_id"], node_id, tenant_id, company_id))
                     self._event(db, run, subject_id, "node.succeeded", node_id,
                                 {"output_hash": hashlib.sha256(canonical_json(output).encode()).hexdigest()})
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - persist node/action failures as durable run failures
             run["status"] = "failed"
             with self._db() as db:
                 db.execute("BEGIN IMMEDIATE")
@@ -451,7 +452,7 @@ class DurableWorkflowRuntime:
                         (canonical_json(node_input), canonical_json(node_output), _now(), _now(), run_id, node_id, tenant_id, company_id))
                     self._event(db, run, subject_id, "node.succeeded", node_id,
                                 {"output_hash": hashlib.sha256(canonical_json(node_output).encode()).hexdigest()})
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - persist node/action failures as durable run failures
             run["status"] = "failed"
             with self._db() as db:
                 db.execute("BEGIN IMMEDIATE")
