@@ -2055,7 +2055,7 @@ def create_app(database_path: str | None = None) -> FastAPI:
     @app.get("/v1/agents/{agent_id}/memory/lessons")
     def recall_agent_lessons(
         agent_id: str,
-        tags: Annotated[list[str], Query()] = [],
+        tags: Annotated[list[str] | None, Query()] = None,
         search: str | None = Query(default=None, max_length=128),
         min_confidence: float = Query(default=0.0, ge=0.0, le=1.0),
         profile_id: str | None = Query(default=None, max_length=128),
@@ -2065,6 +2065,7 @@ def create_app(database_path: str | None = None) -> FastAPI:
         principal: Principal = AUTHENTICATED_PRINCIPAL,
     ) -> dict[str, Any]:
         """Recall evidence-linked lessons without treating proposals as trusted instructions."""
+        tags = tags or []
         enforce_authorization(
             app, principal, "agent.experience", "lesson.read", agent_id
         )
