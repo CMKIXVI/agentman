@@ -12,6 +12,7 @@ from auth_helpers import configure_test_access
 from fastapi.testclient import TestClient
 
 from app.execution import DeterministicFakeProvider
+from app.execution_jobs import JobLeaseError
 from app.main import create_app
 from app.worker import (
     CapabilityInvocationContext,
@@ -652,3 +653,59 @@ def test_worker_confirms_durable_cancellation_after_terminating_handler(client):
     assert [event["to_state"] for event in events][-2:] == [
         "cancel_requested", "cancelled"
     ]
+
+
+
+def test_queued_cancellation_is_terminal_without_waiting_for_worker(client):
+    job = enqueue_capability(client, "queued-cancellation-terminal")
+    service = client.app.state.execution_jobs
+
+    cancelled = service.request_cancel(
+        job["job_id"], "test-tenant", "test-operator"
+    )
+
+    assert cancelled["state"] == "cancelled"
+    assert cancelled["completed_at"] is not None
+    assert cancelled["result"] is None
+    assert service.claim("after-queued-cancel", lease_seconds=5) is None
+    events = service.list_events(job["job_id"], "test-tenant")
+    assert [event["to_state"] for event in events] == ["queued", "cancelled"]
+    assert events[-1]["reason_code"] == "cancellation_confirmed_before_claim"
+
+
+def test_expired_worker_lease_finalizes_pending_cancellation(client):
+    job = enqueue_capability(client, "expired-cancel-lease")
+    service = client.app.state.execution_jobs
+    claim = service.claim("lost-cancel-worker", lease_seconds=10)
+    assert claim is not None and claim["job_id"] == job["job_id"]
+    service.start(job["job_id"], "test-tenant", "lost-cancel-worker", claim["lease_token"])
+    requested = service.request_cancel(
+        job["job_id"], "test-tenant", "test-operator"
+    )
+    assert requested["state"] == "cancel_requested"
+
+    with service._connect() as connection:
+        connection.execute(
+            "UPDATE execution_jobs SET lease_expires_at=? WHERE job_id=?",
+            ("2000-01-01T00:00:00+00:00", job["job_id"]),
+        )
+
+    recovered = service.recover_expired_leases()
+    assert recovered["cancelled_after_cancel_request"] == 1
+    assert recovered["failed_ambiguous_running"] == 0
+    cancelled = service.get(job["job_id"], "test-tenant")
+    assert cancelled["state"] == "cancelled"
+    assert cancelled["result"] is None
+
+    with pytest.raises(JobLeaseError):
+        service.complete(
+            job["job_id"], "test-tenant", "lost-cancel-worker", claim["lease_token"],
+            {"output": {"name": "must-not-be-published"}},
+        )
+
+    events = service.list_events(job["job_id"], "test-tenant")
+    assert [event["to_state"] for event in events][-2:] == [
+        "cancel_requested", "cancelled"
+    ]
+    assert events[-1]["reason_code"] == "cancellation_confirmed_after_lease_expiry"
+    assert service.recover_expired_leases()["cancelled_after_cancel_request"] == 0
