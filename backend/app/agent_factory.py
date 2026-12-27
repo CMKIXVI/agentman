@@ -5,7 +5,7 @@ import re
 from datetime import UTC, datetime
 from typing import Any
 
-from .registry import AgentRegistry, AgentNotFoundError, VersionConflictError
+from .registry import AgentNotFoundError, AgentRegistry, VersionConflictError
 from .validation import validate_manifest
 
 _SLUG = re.compile(r"[^a-z0-9._-]+")
