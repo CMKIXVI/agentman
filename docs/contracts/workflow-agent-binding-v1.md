@@ -78,3 +78,8 @@ Cancellation observation is heartbeat-driven, so its latency is bounded by the
 configured heartbeat interval rather than being instantaneous. This does not
 provide rollback for downstream operations already accepted by an external
 system.
+
+
+## Cancellation versus completion race
+
+Durable job completion and cancellation requests are serialized by the job service transaction. If a cancellation request commits before the worker's completion transaction, the job becomes `cancelled`, the handler result is not published, and an append-only `cancellation_won_completion_race` event records the outcome. If completion commits first, later cancellation observes a terminal succeeded job and cannot rewrite it. This is a local durable-state guarantee; it does not roll back external side effects already accepted by a downstream system.
