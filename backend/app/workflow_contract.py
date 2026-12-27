@@ -123,7 +123,7 @@ def validate_workflow(definition: Any) -> list[dict[str, str]]:
         add("entry_node_id", "The entry node must be a trigger")
 
     agent_ref = definition.get("agent_ref")
-    if agent_ref is not None and (not isinstance(agent_ref, str) or not _AGENT_REF.fullmatch(agent_ref)):
+    if "agent_ref" in definition and (not isinstance(agent_ref, str) or not _AGENT_REF.fullmatch(agent_ref)):
         add("agent_ref", "Must pin agent_id@semantic_version")
 
     edges = definition.get("edges")
