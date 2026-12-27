@@ -5,11 +5,11 @@ import json
 from pathlib import Path
 
 import pytest
-from jsonschema import Draft202012Validator
+from auth_helpers import configure_test_access
 from fastapi.testclient import TestClient
+from jsonschema import Draft202012Validator
 
 from app.main import create_app
-from auth_helpers import configure_test_access
 
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = json.loads((ROOT / "examples" / "workflow-graph-v1.json").read_text(encoding="utf-8"))
