@@ -95,3 +95,5 @@ Cancellation is state-aware and serialized with worker claim:
 - An expired `running` job without a cancellation request remains a failed ambiguous outcome; recovery does not silently retry potentially side-effecting work.
 
 Lease-expiry finalization fences stale workers from publishing a result through the durable job service. It cannot prove that a partitioned process stopped or reverse an external side effect already accepted downstream. Consequential handlers still require downstream authorization and idempotency.
+
+A worker failure racing with an already committed cancellation is also finalized as `cancelled` (reason `cancellation_won_failure_race`), not `failed`. Once recovery clears an expired lease token, late completion and failure attempts from that former lease owner are rejected. This preserves cancellation precedence without treating an unrequested, ambiguous running outcome as safe to retry.
