@@ -8,7 +8,10 @@ def test_admission_identity_accepts_bounded_nonempty_strings(value):
     assert _require_identity(value, "test") == value
 
 
-@pytest.mark.parametrize("value", [None, 1, [], {}, "", " ", "\\t", "x" * 257])
+@pytest.mark.parametrize(
+    "value",
+    [None, 1, [], {}, "", " ", "\t", "\n", "\r", "x" * 257],
+)
 def test_admission_identity_rejects_invalid_values(value):
     with pytest.raises(AdmissionError):
         _require_identity(value, "test")
