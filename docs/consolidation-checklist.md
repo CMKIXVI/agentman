@@ -311,3 +311,12 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Document that queued revocation or binding drift fails before dispatch.
 - [x] Document the remaining in-flight race: a revocation after final lookup cannot roll back an already-running external side effect; consequential handlers require downstream authorization and idempotency.
 - [ ] Run focused worker pytest, Ruff, and the complete backend suite; test definitions and source readback are not execution evidence.
+
+
+### Isolated capability cancellation propagation (2026-12-27)
+
+- [x] Poll the durable worker cancellation signal while an isolated capability handler is running, without weakening the existing hard execution deadline.
+- [x] Terminate and reap the child process when cancellation is observed; allow the worker's existing cancellation finalizer to record the terminal state.
+- [x] Add a focused regression test using a delayed cancellation signal and a deliberately slow importable handler.
+- [x] Clarify that cancellation stops local execution after observation but cannot roll back external effects already accepted downstream.
+- [ ] Run the focused worker test, Ruff, and complete backend pytest in GitHub Actions; committed test definitions are not execution evidence.
