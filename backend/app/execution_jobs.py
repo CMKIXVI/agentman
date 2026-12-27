@@ -435,6 +435,22 @@ class DurableExecutionJobService:
             connection.execute("BEGIN IMMEDIATE")
             row = self._leased_row(connection, job_id, tenant_id, worker_id, lease_token, ("running", "cancel_requested", "leased"))
             now = _timestamp()
+            if row["state"] == "cancel_requested":
+                # Cancellation committed before the handler failure is terminal.
+                connection.execute(
+                    """UPDATE execution_jobs SET state='cancelled', error_code=NULL,
+                    result_json=NULL, completed_at=?, updated_at=?, lease_token=NULL,
+                    lease_expires_at=NULL WHERE job_id=? AND state='cancel_requested'""",
+                    (now, now, job_id),
+                )
+                updated = connection.execute(
+                    "SELECT * FROM execution_jobs WHERE job_id=?", (job_id,)
+                ).fetchone()
+                self._event(
+                    connection, updated, worker_id, "cancel_requested", "cancelled",
+                    "cancellation_won_failure_race", lease_token,
+                )
+                return self._record(updated)
             connection.execute(
                 """UPDATE execution_jobs SET state='failed', error_code=?, completed_at=?,
                 updated_at=?, lease_token=NULL, lease_expires_at=NULL WHERE job_id=?""",
