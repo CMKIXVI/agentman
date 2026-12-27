@@ -339,3 +339,11 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Assert isolated handler termination leads to the terminal `cancelled` state.
 - [x] Assert append-only job events record both cancellation-request and termination-confirmed transitions.
 - [ ] Execute the focused worker test and full backend CI; source changes are not passing-test evidence.
+
+
+### Durable cancellation/completion race (2026-12-27)
+
+- [x] Serialize worker completion and cancellation in the durable-job transaction; a previously committed cancellation request wins and suppresses result publication.
+- [x] Record the terminal cancellation transition with the `cancellation_won_completion_race` reason code.
+- [x] Add a deterministic regression test for cancellation committed immediately before worker completion.
+- [ ] Execute focused worker/job tests, Ruff, and full backend pytest; committed regression coverage is not passing-test evidence.
