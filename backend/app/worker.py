@@ -91,7 +91,7 @@ def _capability_handler_child(connection: Any, handler: CapabilityHandler,
         if len(envelope) > 1_048_576:
             raise ValueError("capability handler result exceeds 1 MiB")
         connection.send_bytes(envelope)
-    except Exception:
+    except Exception:  # noqa: BLE001 - contain arbitrary trusted-handler failures inside the child process
         try:
             connection.send_bytes(b'{"ok":false}')
         except (BrokenPipeError, OSError):
