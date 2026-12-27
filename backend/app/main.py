@@ -30,6 +30,12 @@ from .candidate_generation import (
     CandidateGenerationService,
     CandidateValidationError,
 )
+from .candidate_promotion import (
+    CandidatePromotionConflictError,
+    CandidatePromotionNotFoundError,
+    CandidatePromotionService,
+    CandidatePromotionValidationError,
+)
 from .capability_lifecycle import (
     CapabilityDependencyError,
     CapabilityLifecycle,
@@ -40,12 +46,6 @@ from .capability_registry import (
     CapabilityNotFoundError,
     CapabilityRegistry,
     CapabilityValidationError,
-)
-from .candidate_promotion import (
-    CandidatePromotionConflictError,
-    CandidatePromotionNotFoundError,
-    CandidatePromotionService,
-    CandidatePromotionValidationError,
 )
 from .cognitive_runtime import (
     CognitiveRunConflictError,
