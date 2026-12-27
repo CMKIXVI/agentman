@@ -7,7 +7,8 @@ import uuid
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterator
+from collections.abc import Iterator
+from typing import Any
 
 from .capability_registry import CapabilityNotFoundError
 
@@ -128,7 +129,7 @@ class AgentCapabilityAdmission:
 
     @staticmethod
     def _record(row: sqlite3.Row) -> dict[str, Any]:
-        return {key: row[key] for key in row.keys()}
+        return {key: row[key] for key in row}
 
     def _pinned_inputs(self, tenant_id: str, agent_id: str, agent_version: str,
                        capability_id: str, capability_version: str) -> tuple[Any, Any, tuple[str,str,str]]:
