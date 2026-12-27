@@ -740,6 +740,12 @@ def create_app(database_path: str | None = None) -> FastAPI:
     def register_workflow(request: WorkflowArtifactRequest, principal: Principal = AUTHENTICATED_PRINCIPAL) -> dict[str, Any]:
         workflow_id = request.definition.get("workflow_id", "")
         enforce_authorization(app, principal, "workflow.registry", "workflow.register", workflow_id)
+        validation_errors = validate_workflow(request.definition)
+        if validation_errors:
+            raise HTTPException(
+                status_code=422,
+                detail={"message": "Workflow validation failed", "errors": validation_errors},
+            )
         agent_ref = request.definition.get("agent_ref")
         if agent_ref is not None:
             agent_id, agent_version = agent_ref.rsplit("@", 1)
