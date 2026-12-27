@@ -140,3 +140,54 @@ def test_events_page_rejects_invalid_pagination_before_database_lookup(tmp_path)
         service.events_page("missing", "tenant-a", limit=True)
     with pytest.raises(AdmissionError):
         service.events_page("missing", "tenant-a", offset=-1)
+
+
+
+def test_event_page_index_matches_tenant_and_stable_ordering(tmp_path):
+    service = _service(tmp_path)
+    with sqlite3.connect(service.database_path) as db:
+        columns = [
+            row[2]
+            for row in db.execute(
+                "PRAGMA index_info(idx_agent_capability_admission_events_page)"
+            )
+        ]
+    assert columns == ["tenant_id", "admission_id", "created_at", "event_id"]
+
+
+def test_existing_admission_database_gets_event_page_index_without_data_loss(tmp_path):
+    service = _service(tmp_path)
+    with sqlite3.connect(service.database_path) as db:
+        db.execute("DROP INDEX idx_agent_capability_admission_events_page")
+        before = db.execute(
+            "SELECT event_id FROM agent_capability_admission_events ORDER BY event_id"
+        ).fetchall()
+
+    AgentCapabilityAdmission(service.database_path, None, None, None, {})
+
+    with sqlite3.connect(service.database_path) as db:
+        indexes = {
+            row[1] for row in db.execute(
+                "PRAGMA index_list(agent_capability_admission_events)"
+            )
+        }
+        after = db.execute(
+            "SELECT event_id FROM agent_capability_admission_events ORDER BY event_id"
+        ).fetchall()
+    assert "idx_agent_capability_admission_events_page" in indexes
+    assert after == before
+
+
+def test_event_page_query_uses_covering_order_index(tmp_path):
+    service = _service(tmp_path)
+    with sqlite3.connect(service.database_path) as db:
+        plan = db.execute(
+            """EXPLAIN QUERY PLAN
+               SELECT * FROM agent_capability_admission_events
+               WHERE admission_id=? AND tenant_id=?
+               ORDER BY created_at,event_id LIMIT ? OFFSET ?""",
+            ("adm-1", "tenant-a", 2, 0),
+        ).fetchall()
+    details = " ".join(str(row[3]) for row in plan)
+    assert "idx_agent_capability_admission_events_page" in details
+    assert "TEMP B-TREE" not in details
