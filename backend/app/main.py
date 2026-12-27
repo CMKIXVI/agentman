@@ -740,6 +740,16 @@ def create_app(database_path: str | None = None) -> FastAPI:
     def register_workflow(request: WorkflowArtifactRequest, principal: Principal = AUTHENTICATED_PRINCIPAL) -> dict[str, Any]:
         workflow_id = request.definition.get("workflow_id", "")
         enforce_authorization(app, principal, "workflow.registry", "workflow.register", workflow_id)
+        agent_ref = request.definition.get("agent_ref")
+        if agent_ref is not None:
+            agent_id, agent_version = agent_ref.rsplit("@", 1)
+            try:
+                app.state.registry.get(agent_id, agent_version, principal.tenant_id)
+            except AgentNotFoundError as exc:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Pinned workflow agent version was not found in this tenant",
+                ) from exc
         try:
             record, created = app.state.workflow_artifacts.register(request.definition, principal.tenant_id, principal.subject_id)
         except WorkflowArtifactConflictError as exc:
