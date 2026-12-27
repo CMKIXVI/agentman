@@ -206,3 +206,68 @@ def test_admission_list_pages_are_ordered_and_use_empty_page_termination(tmp_pat
     assert second.json()["next_offset"] == 2
     assert final.json()["items"] == []
     assert final.json()["next_offset"] is None
+
+
+@pytest.mark.parametrize(
+    ("limit", "offset", "returned", "expected_next"),
+    [
+        (1, 0, 1, 1),
+        (25, 75, 25, 100),
+        (200, 99800, 200, 100000),
+        (200, 100000, 200, None),
+        (200, 100000, 199, None),
+    ],
+)
+def test_admission_list_next_offset_never_exceeds_supported_range(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    limit: int, offset: int, returned: int, expected_next: int | None,
+) -> None:
+    client = _client(tmp_path)
+    agent_id, version = _register_agent(client)
+    calls: list[tuple[str, str, str, int, int]] = []
+
+    def page(tenant_id: str, requested_agent: str, requested_version: str,
+             page_limit: int = 100, page_offset: int = 0) -> list[dict[str, str]]:
+        calls.append((tenant_id, requested_agent, requested_version, page_limit, page_offset))
+        return [{"admission_id": str(index)} for index in range(returned)]
+
+    monkeypatch.setattr(client.app.state.agent_capability_admissions, "list_page", page)
+    response = client.get(
+        f"/v1/agents/{agent_id}/versions/{version}/capability-admissions",
+        params={"limit": limit, "offset": offset},
+    )
+    assert response.status_code == 200
+    assert response.json()["next_offset"] == expected_next
+    assert calls == [("test-tenant", agent_id, version, limit, offset)]
+
+
+@pytest.mark.parametrize(
+    ("limit", "offset", "returned", "expected_next"),
+    [
+        (1, 0, 1, 1),
+        (25, 75, 25, 100),
+        (200, 99800, 200, 100000),
+        (200, 100000, 200, None),
+        (200, 100000, 199, None),
+    ],
+)
+def test_admission_event_next_offset_never_exceeds_supported_range(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    limit: int, offset: int, returned: int, expected_next: int | None,
+) -> None:
+    client = _client(tmp_path)
+    calls: list[tuple[str, str, int, int]] = []
+
+    def page(admission_id: str, tenant_id: str, page_limit: int = 100,
+             page_offset: int = 0) -> list[dict[str, str]]:
+        calls.append((admission_id, tenant_id, page_limit, page_offset))
+        return [{"event_id": str(index)} for index in range(returned)]
+
+    monkeypatch.setattr(client.app.state.agent_capability_admissions, "events_page", page)
+    response = client.get(
+        "/v1/agent-capability-admissions/adm-missing/events",
+        params={"limit": limit, "offset": offset},
+    )
+    assert response.status_code == 200
+    assert response.json()["next_offset"] == expected_next
+    assert calls == [("adm-missing", "test-tenant", limit, offset)]
