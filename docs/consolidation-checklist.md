@@ -292,6 +292,7 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 ### Workflow capability admission binding (2026-12-27)
 
 - [x] Add an optional, validated root-level `agent_ref` pin to workflow definitions; preserve validation compatibility for legacy workflow artifacts that omit it.
+- [x] Resolve supplied agent references against the authenticated tenant's immutable agent registry during workflow registration.
 - [x] Require tool-workflow execution to provide an immutable `agent_id@semver` pin before trusted actions are registered.
 - [x] Resolve the exact tenant-scoped approved admission for the pinned agent and capability on every workflow action invocation.
 - [x] Derive the queued handler tuple and artifact hashes from the approved admission, then include admission and immutable artifact evidence in the durable job payload.
