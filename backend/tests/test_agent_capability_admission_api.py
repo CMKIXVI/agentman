@@ -173,3 +173,36 @@ def test_admission_list_requires_authorization_even_for_valid_agent(tmp_path: Pa
         f"/v1/agents/{agent_id}/versions/{version}/capability-admissions"
     )
     assert response.status_code == 403
+
+
+
+def test_admission_list_pages_are_ordered_and_use_empty_page_termination(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    agent_id, version = _register_agent(client)
+    service = client.app.state.agent_capability_admissions
+    with sqlite3.connect(service.database_path) as db:
+        for capability_id in ("cap.alpha", "cap.beta"):
+            db.execute(
+                """INSERT INTO agent_capability_admissions
+                (admission_id,tenant_id,agent_id,agent_version,agent_hash,capability_id,
+                 capability_version,capability_hash,workload_kind,handler_id,handler_version,
+                 requested_by,approved_by,status,created_at,updated_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (f"adm-{capability_id}", "test-tenant", agent_id, version, "agent-hash",
+                 capability_id, "1.0.0", "cap-hash", "python", "handler", "1.0.0",
+                 "requester", "approver", "approved", "2026-01-01T00:00:00+00:00",
+                 "2026-01-01T00:00:00+00:00"),
+            )
+
+    url = f"/v1/agents/{agent_id}/versions/{version}/capability-admissions"
+    first = client.get(url, params={"limit": 1, "offset": 0})
+    second = client.get(url, params={"limit": 1, "offset": 1})
+    final = client.get(url, params={"limit": 1, "offset": 2})
+
+    assert first.status_code == second.status_code == final.status_code == 200
+    assert first.json()["items"][0]["capability_id"] == "cap.alpha"
+    assert first.json()["next_offset"] == 1
+    assert second.json()["items"][0]["capability_id"] == "cap.beta"
+    assert second.json()["next_offset"] == 2
+    assert final.json()["items"] == []
+    assert final.json()["next_offset"] is None
