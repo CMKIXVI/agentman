@@ -46,7 +46,7 @@ class ModelInventoryItem:
     failures: int = 0
 
 def catalog_for(key: str) -> CatalogEntry | None:
-    return CATALOG_BY_KEY.get(key[:-7] if key.endswith(":latest") else key)
+    return CATALOG_BY_KEY.get(key.removesuffix(":latest"))
 
 def supports_language(entry: CatalogEntry | None, language: str) -> bool | None:
     if entry is None:
