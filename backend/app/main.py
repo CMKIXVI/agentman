@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
-from jsonschema import Draft202012Validator, ValidationError as JSONSchemaValidationError
+from jsonschema import Draft202012Validator
+from jsonschema import ValidationError as JSONSchemaValidationError
 from pydantic import BaseModel, ConfigDict, Field
 
 from .agent_capability_admission import (
@@ -24,6 +25,11 @@ from .authentication import require_authenticated_principal
 from .authorization import authorize_capability
 from .authorization_audit import AuthorizationAuditStore
 from .authorization_policy import validate_authorization_policy
+from .candidate_generation import (
+    CandidateConflictError,
+    CandidateGenerationService,
+    CandidateValidationError,
+)
 from .capability_lifecycle import (
     CapabilityDependencyError,
     CapabilityLifecycle,
@@ -34,11 +40,6 @@ from .capability_registry import (
     CapabilityNotFoundError,
     CapabilityRegistry,
     CapabilityValidationError,
-)
-from .candidate_generation import (
-    CandidateConflictError,
-    CandidateGenerationService,
-    CandidateValidationError,
 )
 from .candidate_promotion import (
     CandidatePromotionConflictError,
