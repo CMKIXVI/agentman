@@ -4,9 +4,11 @@ import copy
 import json
 from pathlib import Path
 
+import pytest
 from auth_helpers import configure_test_access
 from fastapi.testclient import TestClient
 
+from app.candidate_generation import CandidateValidationError
 from app.main import create_app
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -170,9 +172,6 @@ def test_candidate_generation_rejects_invalid_evidence_references(tmp_path: Path
     client = client_for(tmp_path)
     agent_id, parent_version = create_agent(client)
     service = client.app.state.candidate_generation
-    import pytest
-    from app.candidate_generation import CandidateValidationError
-
     with pytest.raises(CandidateValidationError):
         service.generate(
             agent_id, parent_version, "1.0.1",
