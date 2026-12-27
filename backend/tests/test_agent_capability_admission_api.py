@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.authentication import require_authenticated_principal
 from app.main import create_app
+from app.principal import Principal
 from auth_helpers import configure_test_access
 
 
