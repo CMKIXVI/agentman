@@ -4,7 +4,8 @@ import sqlite3, uuid
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterator
+from collections.abc import Iterator
+from typing import Any
 from .capability_registry import CapabilityRegistry, CapabilityNotFoundError
 
 class CapabilityLifecycleConflict(Exception):
@@ -13,7 +14,7 @@ class CapabilityDependencyError(Exception):
     """Dependency is invalid, cyclic, or not active."""
 
 class CapabilityLifecycle:
-    STATES={"draft","active","retired"}
+    STATES=frozenset({"draft","active","retired"})
     def __init__(self,database_path: str|Path,registry: CapabilityRegistry):
         self.database_path=str(database_path);self.registry=registry;self._memory=self.database_path==":memory:"
         self._dsn=f"file:agentman-lifecycle-{uuid.uuid4().hex}?mode=memory&cache=shared" if self._memory else self.database_path
