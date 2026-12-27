@@ -286,3 +286,17 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Keep the previous event index and all persisted rows; the new index is created with `IF NOT EXISTS` during normal initialization.
 - [x] Add regression tests for index column order, query-plan use without a temporary sort, and upgrade of an existing database without event loss.
 - [ ] Run the focused pagination tests and Ruff in CI; committed query-plan assertions are not execution evidence.
+
+
+
+### Workflow capability admission binding (2026-12-27)
+
+- [x] Add an optional, validated root-level `agent_ref` pin to workflow definitions; preserve validation compatibility for legacy workflow artifacts that omit it.
+- [x] Require tool-workflow execution to provide an immutable `agent_id@semver` pin before trusted actions are registered.
+- [x] Resolve the exact tenant-scoped approved admission for the pinned agent and capability on every workflow action invocation.
+- [x] Derive the queued handler tuple and artifact hashes from the approved admission, then include admission and immutable artifact evidence in the durable job payload.
+- [x] Pass the workflow agent pin through direct execution, resume, and recovery paths; avoid capturing the first workflow's agent in a shared capability action closure.
+- [x] Add workflow-contract tests for valid, malformed, explicit-null, and legacy-absent agent references plus recovery-context tests.
+- [ ] Add end-to-end tests proving unapproved, revoked, hash-drifted, and handler-drifted admissions cannot enqueue workflow jobs.
+- [ ] Revalidate the admission at worker claim/start so revocation between job enqueue and execution prevents dispatch; the current workflow admission check occurs before job creation.
+- [ ] Run focused workflow/admission pytest, Ruff, and full backend CI; committed tests are not execution evidence.
