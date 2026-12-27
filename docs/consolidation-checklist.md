@@ -239,3 +239,13 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Preserve existing identity strings byte-for-byte; validation does not rename persisted identifiers.
 - [x] Add focused tests for 256-character identity limits, invalid types, blank values, identifier compatibility, and 512-character revocation reasons.
 - [ ] Run focused admission pytest and Ruff; committed regression tests are not execution evidence.
+
+
+### Capability admission collection bounds (2026-12-27)
+
+- [x] Add opt-in bounded admission listing with validated limit/offset and deterministic ordering; preserve the existing list method for internal compatibility.
+- [x] Add opt-in bounded append-only event listing with deterministic timestamp/event-ID ordering and identical not-found behavior for missing and foreign-tenant admissions.
+- [x] Repeat the tenant predicate in the revocation UPDATE statement, not only in its preceding SELECT.
+- [x] Add focused SQLite-backed tests for page boundaries, stable pagination, tenant isolation, foreign-tenant event reads, and revocation scope.
+- [x] Document the compatibility path and recommended bounded methods in the v1 admission contract.
+- [ ] Run focused pytest, Ruff, and the full backend CI workflow; committed test coverage is not execution evidence.
