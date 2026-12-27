@@ -422,3 +422,5 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Reject reuse of the same tenant key by a different subject or principal type.
 - [x] Add focused regression tests for replay stability and cross-principal conflict.
 - [ ] Run the focused worker tests, Ruff, and full backend suite in CI; source changes are not passing-test evidence.
+
+- [x] Preserve pre-change idempotency retries only when persisted subject and principal type match; add legacy-record replay and cross-principal rejection tests.
