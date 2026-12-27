@@ -702,6 +702,11 @@ def test_expired_worker_lease_finalizes_pending_cancellation(client):
             job["job_id"], "test-tenant", "lost-cancel-worker", claim["lease_token"],
             {"output": {"name": "must-not-be-published"}},
         )
+    with pytest.raises(JobLeaseError):
+        service.fail(
+            job["job_id"], "test-tenant", "lost-cancel-worker", claim["lease_token"],
+            "late_worker_failure",
+        )
 
     events = service.list_events(job["job_id"], "test-tenant")
     assert [event["to_state"] for event in events][-2:] == [
@@ -709,3 +714,27 @@ def test_expired_worker_lease_finalizes_pending_cancellation(client):
     ]
     assert events[-1]["reason_code"] == "cancellation_confirmed_after_lease_expiry"
     assert service.recover_expired_leases()["cancelled_after_cancel_request"] == 0
+
+
+
+def test_durable_cancellation_wins_worker_failure_race(client):
+    job = enqueue_capability(client, "worker-cancel-failure-race")
+    service = client.app.state.execution_jobs
+    claim = service.claim("failure-race-worker", lease_seconds=10)
+    assert claim is not None and claim["job_id"] == job["job_id"]
+    service.start(job["job_id"], "test-tenant", "failure-race-worker", claim["lease_token"])
+    service.request_cancel(job["job_id"], "test-tenant", "test-operator")
+
+    failed = service.fail(
+        job["job_id"], "test-tenant", "failure-race-worker", claim["lease_token"],
+        "provider_execution_failed",
+    )
+
+    assert failed["state"] == "cancelled"
+    assert failed["error_code"] is None
+    assert failed["result"] is None
+    events = service.list_events(job["job_id"], "test-tenant")
+    assert [event["to_state"] for event in events][-2:] == [
+        "cancel_requested", "cancelled"
+    ]
+    assert events[-1]["reason_code"] == "cancellation_won_failure_race"
