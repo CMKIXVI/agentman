@@ -1,13 +1,12 @@
-from copy import deepcopy
 import json
+from copy import deepcopy
 from pathlib import Path
 
+import pytest
 from jsonschema import Draft202012Validator
 
-import pytest
-
-from app.workflow_contract import validate_workflow
 from app.workflow_artifact_registry import _VERSION
+from app.workflow_contract import validate_workflow
 
 
 def valid_workflow():
