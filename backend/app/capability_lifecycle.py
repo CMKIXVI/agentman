@@ -1,12 +1,15 @@
 """Tenant-scoped capability activation, dependency and retirement governance."""
 from __future__ import annotations
-import sqlite3, uuid
+
+import sqlite3
+import uuid
+from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from collections.abc import Iterator
 from typing import Any
-from .capability_registry import CapabilityRegistry, CapabilityNotFoundError
+
+from .capability_registry import CapabilityNotFoundError, CapabilityRegistry
 
 class CapabilityLifecycleConflict(Exception):
     """Optimistic revision or lifecycle transition conflict."""
