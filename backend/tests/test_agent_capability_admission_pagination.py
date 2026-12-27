@@ -93,9 +93,9 @@ def test_list_page_rejects_missing_scope_identity(tmp_path, tenant_id, agent_id,
 @pytest.mark.parametrize(("limit", "offset"), [(1, 0), (200, 100000)])
 def test_events_page_accepts_exact_documented_limits(tmp_path, limit, offset):
     service = _service(tmp_path)
-    assert service.events_page("adm-1", "tenant-a", limit, offset) == (
-        service.events_page("adm-1", "tenant-a", limit, offset)
-    )
+    page = service.events_page("adm-1", "tenant-a", limit, offset)
+    assert len(page) <= limit
+    assert all("event_id" in item and "detail" in item for item in page)
 
 
 def test_events_page_missing_and_foreign_admissions_have_same_error(tmp_path):
