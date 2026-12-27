@@ -133,3 +133,10 @@ prevents a tenant peer from using a guessed or leaked key to obtain another
 principal's job identifier and record. The key remains hashed at rest; the
 subject binding is part of the canonical request fingerprint, not the key
 storage value.
+
+For records admitted before principal binding was introduced, the service
+recognizes the legacy request fingerprint only when the row's persisted
+subject ID and principal type match the replaying principal. A legacy
+fingerprint never bypasses the ownership comparison. This preserves retries
+across deployment without allowing a different tenant peer to retrieve the
+older job through idempotency-key reuse.
