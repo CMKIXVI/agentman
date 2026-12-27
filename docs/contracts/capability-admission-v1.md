@@ -49,3 +49,21 @@ The original `list` and `events` methods remain available for compatibility
 with existing internal callers. They are not the recommended interface for
 unbounded external collection responses. The revoke update repeats the tenant
 predicate in its write statement as a defense-in-depth invariant.
+
+## HTTP collection endpoints
+
+The FastAPI collection endpoints expose the bounded service methods directly:
+
+- `GET /v1/agents/{agent_id}/versions/{version}/capability-admissions`
+- `GET /v1/agent-capability-admissions/{admission_id}/events`
+
+Both accept `limit` (default 100, range 1–200) and `offset` (default 0,
+range 0–100000). Responses contain `items`, `limit`, `offset`, and
+`next_offset`. A null `next_offset` means the returned page was shorter
+than the requested limit. A full final page may therefore be followed by one
+empty page; clients should stop when `next_offset` is null.
+
+FastAPI rejects out-of-range query values before calling the admission
+service. Authorization is evaluated for every request and the service query
+continues to include the authenticated tenant scope. The event endpoint
+returns the same 404 for missing and foreign-tenant admissions.
