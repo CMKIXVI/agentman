@@ -771,16 +771,38 @@ def create_app(database_path: str | None = None) -> FastAPI:
                 "created_by":item.created_by,"created_at":item.created_at}
 
     def register_workflow_actions(artifact: Any) -> None:
-        """Register exact capability pins with per-invocation principal resolution."""
-        for node in artifact.definition["nodes"]:
-            if node["type"] != "tool":
-                continue
+        """Register exact capability and agent pins with per-invocation admission checks."""
+        tool_nodes = [node for node in artifact.definition["nodes"] if node["type"] == "tool"]
+        if not tool_nodes:
+            return
+        agent_ref = artifact.definition.get("agent_ref")
+        if not isinstance(agent_ref, str) or "@" not in agent_ref:
+            raise WorkflowRunActionUnavailable(
+                "tool workflows must be migrated with an immutable agent_ref before execution"
+            )
+        agent_id, agent_version = agent_ref.rsplit("@", 1)
+        if not agent_id or not agent_version:
+            raise WorkflowRunActionUnavailable("workflow agent_ref is malformed")
+        for node in tool_nodes:
             capability_id, capability_version = node["capability_ref"].rsplit("@", 1)
             action_name = "capability:" + node["capability_ref"]
             if action_name in app.state.workflow_runtime.actions:
                 continue
-            def dispatch(payload, context, cid=capability_id, cv=capability_version):
+            def dispatch(payload, context, cid=capability_id, cv=capability_version,
+                         aid=agent_id, av=agent_version):
                 principal = context["principal"]
+                try:
+                    admission = app.state.agent_capability_admissions.resolve_one_for_execution(
+                        principal.tenant_id, aid, av, cid, cv
+                    )
+                except AdmissionNotFound as exc:
+                    raise WorkflowRunActionUnavailable(
+                        "workflow capability has no approved admission for its pinned agent version"
+                    ) from exc
+                except (AdmissionConflict, AdmissionError) as exc:
+                    raise WorkflowRunActionUnavailable(
+                        "workflow capability admission is no longer executable"
+                    ) from exc
                 capability = app.state.capabilities.get(cid, cv, principal.tenant_id)
                 app.state.capability_lifecycle.resolve(principal.tenant_id, cid, cv)
                 profile = capability.contract.get("permission_profile", {})
@@ -789,9 +811,13 @@ def create_app(database_path: str | None = None) -> FastAPI:
                     raise ValueError("capability principal scope mismatch")
                 Draft202012Validator(capability.contract["input_schema"]).validate(payload)
                 enforce_authorization(app, principal, cid, actions[0], cid)
-                binding = app.state.capability_handler_bindings.get((cid, cv))
-                if binding is None:
-                    raise WorkflowRunActionUnavailable("trusted capability handler unavailable")
+                binding = (
+                    admission["workload_kind"],
+                    admission["handler_id"],
+                    admission["handler_version"],
+                )
+                if app.state.capability_handler_bindings.get((cid, cv)) != binding:
+                    raise WorkflowRunActionUnavailable("trusted capability handler binding changed")
                 kind, handler, handler_version = binding
                 key = "wf-" + hashlib.sha256((context["run_id"] + ":" + context["node_id"] + ":" + cid + ":" + cv).encode()).hexdigest()[:48]
                 job, created = app.state.execution_jobs.create(
@@ -799,7 +825,17 @@ def create_app(database_path: str | None = None) -> FastAPI:
                     principal_type=principal.principal_type, workload_kind=kind,
                     handler_id=handler, handler_version=handler_version,
                     workload_ref="capability:" + cid + "@" + cv, workload_hash=capability.content_hash,
-                    payload={"capability_id": cid, "version": cv, "input": payload},
+                    payload={
+                        "execution_kind": "workflow_capability_invocation",
+                        "admission_id": admission["admission_id"],
+                        "agent_id": aid,
+                        "agent_version": av,
+                        "agent_hash": admission["agent_hash"],
+                        "capability_id": cid,
+                        "version": cv,
+                        "capability_hash": admission["capability_hash"],
+                        "input": payload,
+                    },
                     idempotency_key=key, correlation_id=context["run_id"])
                 if job["state"] == "succeeded":
                     result = job.get("result")
