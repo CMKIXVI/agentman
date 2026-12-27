@@ -67,3 +67,8 @@ FastAPI rejects out-of-range query values before calling the admission
 service. Authorization is evaluated for every request and the service query
 continues to include the authenticated tenant scope. The event endpoint
 returns the same 404 for missing and foreign-tenant admissions.
+
+
+## HTTP regression coverage
+
+The backend HTTP test suite exercises the bounded collection endpoints with an authenticated tenant principal. It checks the response envelope for an empty admission page, rejects out-of-range limits and offsets at request validation, returns 404 for an agent version outside the tenant registry, and verifies that admission-event reads do not disclose a missing or foreign admission. Unauthenticated event requests remain rejected.
