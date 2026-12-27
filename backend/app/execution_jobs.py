@@ -242,7 +242,11 @@ class DurableExecutionJobService:
         payload_json = canonical_json(payload)
         if len(payload_json.encode()) > MAX_PAYLOAD_BYTES:
             raise ValueError("payload exceeds the configured size limit")
+        # Idempotency is scoped to the authenticated tenant *and* principal.
+        # A second principal reusing a key must conflict, never receive another
+        # subject's existing job record.
         request_hash = hashlib.sha256(canonical_json({
+            "subject_id": subject_id, "principal_type": principal_type,
             "workload_kind": workload_kind, "handler_id": handler_id,
             "handler_version": handler_version, "workload_ref": workload_ref,
             "workload_hash": workload_hash, "payload": payload,
