@@ -36,6 +36,14 @@ def _require_reason(value: Any) -> str:
         raise AdmissionError("revocation reason must contain 1 to 512 characters")
     return value.strip()
 
+def _require_page(limit: Any, offset: Any) -> tuple[int, int]:
+    """Validate bounded SQL pagination without accepting bool-as-int values."""
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 200:
+        raise AdmissionError("page limit must be an integer from 1 to 200")
+    if isinstance(offset, bool) or not isinstance(offset, int) or not 0 <= offset <= 100_000:
+        raise AdmissionError("page offset must be an integer from 0 to 100000")
+    return limit, offset
+
 
 class AgentCapabilityAdmission:
     """Two-person admission ledger; it never mutates an immutable agent manifest."""
@@ -216,8 +224,9 @@ class AgentCapabilityAdmission:
             if row["status"] == "revoked":
                 return self._record(row)
             now = self._now()
-            db.execute("UPDATE agent_capability_admissions SET status='revoked',updated_at=? WHERE admission_id=?",
-                       (now, admission_id))
+            db.execute("""UPDATE agent_capability_admissions SET status='revoked',updated_at=?
+                WHERE admission_id=? AND tenant_id=? AND status!='revoked'""",
+                       (now, admission_id, tenant_id))
             db.execute("INSERT INTO agent_capability_admission_events VALUES(?,?,?,?,?,?,?)",
                        (str(uuid.uuid4()), admission_id, tenant_id, actor_id, "revoked",
                         json.dumps({"reason": reason}, sort_keys=True), now))
@@ -293,6 +302,20 @@ class AgentCapabilityAdmission:
                 (tenant_id, agent_id, agent_version)).fetchall()
         return [self._record(row) for row in rows]
 
+    def list_page(self, tenant_id: str, agent_id: str, agent_version: str,
+                  limit: int = 100, offset: int = 0) -> list[dict[str, Any]]:
+        """Return a bounded tenant-scoped page without changing the legacy list API."""
+        limit, offset = _require_page(limit, offset)
+        _require_identity(tenant_id, "tenant")
+        _require_identity(agent_id, "agent")
+        _require_identity(agent_version, "agent version")
+        with self._connect() as db:
+            rows = db.execute("""SELECT * FROM agent_capability_admissions
+                WHERE tenant_id=? AND agent_id=? AND agent_version=?
+                ORDER BY capability_id,capability_version LIMIT ? OFFSET ?""",
+                (tenant_id, agent_id, agent_version, limit, offset)).fetchall()
+        return [self._record(row) for row in rows]
+
     def events(self, admission_id: str, tenant_id: str) -> list[dict[str, Any]]:
         _require_identity(admission_id, "admission")
         _require_identity(tenant_id, "tenant")
@@ -306,4 +329,20 @@ class AgentCapabilityAdmission:
                     WHERE admission_id=? AND tenant_id=?""", (admission_id, tenant_id)).fetchone()
             if not exists:
                 raise AdmissionNotFound("admission was not found")
+        return [{**dict(row), "detail": json.loads(row["detail_json"])} for row in rows]
+    def events_page(self, admission_id: str, tenant_id: str,
+                    limit: int = 100, offset: int = 0) -> list[dict[str, Any]]:
+        """Return a bounded, append-only event page for one tenant admission."""
+        limit, offset = _require_page(limit, offset)
+        _require_identity(admission_id, "admission")
+        _require_identity(tenant_id, "tenant")
+        with self._connect() as db:
+            exists = db.execute("""SELECT 1 FROM agent_capability_admissions
+                WHERE admission_id=? AND tenant_id=?""", (admission_id, tenant_id)).fetchone()
+            if not exists:
+                raise AdmissionNotFound("admission was not found")
+            rows = db.execute("""SELECT * FROM agent_capability_admission_events
+                WHERE admission_id=? AND tenant_id=?
+                ORDER BY created_at,event_id LIMIT ? OFFSET ?""",
+                (admission_id, tenant_id, limit, offset)).fetchall()
         return [{**dict(row), "detail": json.loads(row["detail_json"])} for row in rows]
