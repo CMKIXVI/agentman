@@ -278,3 +278,11 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Apply the same continuation rule to admission and append-only event collections.
 - [x] Add parameterized HTTP regression cases for ordinary pages, exact-boundary pages, maximum-offset pages, and short final pages.
 - [ ] Run focused admission API tests and backend Ruff/pytest in CI; source changes and test definitions are not execution evidence.
+
+
+### Admission event pagination query plan (2026-12-27)
+
+- [x] Add an additive SQLite index matching tenant-scoped event pagination and its deterministic `created_at,event_id` ordering.
+- [x] Keep the previous event index and all persisted rows; the new index is created with `IF NOT EXISTS` during normal initialization.
+- [x] Add regression tests for index column order, query-plan use without a temporary sort, and upgrade of an existing database without event loss.
+- [ ] Run the focused pagination tests and Ruff in CI; committed query-plan assertions are not execution evidence.
