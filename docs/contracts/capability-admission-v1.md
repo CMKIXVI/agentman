@@ -77,3 +77,15 @@ The backend HTTP test suite exercises the bounded collection endpoints with an a
 ### Pagination continuation boundary
 
 The admission collection endpoints accept offsets through 100,000 and page sizes through 200. A full page at the maximum offset must terminate with `next_offset: null`, because the advertised next offset would be outside the accepted request range. A full page below that boundary advertises the next offset only when it remains within the supported range.
+
+
+### SQLite event-page index
+
+The admission ledger creates the additive index
+`idx_agent_capability_admission_events_page` over
+`(tenant_id, admission_id, created_at, event_id)`. This matches the bounded
+event query's tenant filter and deterministic ordering, avoiding a temporary
+sort for the supported page query on SQLite. The index is created with
+`IF NOT EXISTS`, so existing databases gain it during normal service
+initialization without rewriting admission or audit-event rows. The older
+event index is retained for compatibility with existing query paths.
