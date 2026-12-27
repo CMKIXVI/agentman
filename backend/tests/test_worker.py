@@ -13,7 +13,7 @@ from auth_helpers import configure_test_access
 from fastapi.testclient import TestClient
 
 from app.execution import DeterministicFakeProvider
-from app.execution_jobs import JobLeaseError, JobNotFoundError
+from app.execution_jobs import JobConflictError, JobLeaseError, JobNotFoundError
 from app.main import create_app
 from app.worker import (
     CapabilityInvocationContext,
@@ -906,3 +906,53 @@ def test_execution_job_event_ledger_rejects_update_and_delete(client):
                 (event["event_id"],),
             )
     assert service.list_events(job["job_id"], "test-tenant")[0]["reason_code"] == "job_admitted"
+
+
+def _create_same_capability_job(service, *, subject_id="test-user", principal_type="user"):
+    artifact, _ = client_capability = (None, None)
+    del artifact, client_capability
+    return service.create(
+        tenant_id="test-tenant",
+        subject_id=subject_id,
+        principal_type=principal_type,
+        workload_kind="provider_invocation",
+        handler_id="provider.fake",
+        handler_version="1.0.0",
+        workload_ref="capability:crm.contact.read@1.0.0",
+        workload_hash=hashlib.sha256(b"same-workload").hexdigest(),
+        payload={"capability_id": "crm.contact.read", "input": {"contact_id": "contact-123"}},
+        idempotency_key="principal-bound-idempotency",
+    )
+
+
+def test_job_idempotency_replay_is_stable_for_same_principal(client):
+    service = client.app.state.execution_jobs
+    first, created = _create_same_capability_job(service)
+    replay, replay_created = _create_same_capability_job(service)
+
+    assert created is True
+    assert replay_created is False
+    assert replay["job_id"] == first["job_id"]
+    assert replay["subject_id"] == first["subject_id"]
+
+
+def test_job_idempotency_key_cannot_reveal_another_subjects_job(client):
+    service = client.app.state.execution_jobs
+    original, created = _create_same_capability_job(service)
+    assert created is True
+
+    with pytest.raises(JobConflictError, match="different job request"):
+        _create_same_capability_job(service, subject_id="other-user")
+
+    assert service.get(original["job_id"], "test-tenant")["subject_id"] == "test-user"
+
+
+def test_job_idempotency_key_cannot_cross_principal_types(client):
+    service = client.app.state.execution_jobs
+    original, created = _create_same_capability_job(service)
+    assert created is True
+
+    with pytest.raises(JobConflictError, match="different job request"):
+        _create_same_capability_job(service, principal_type="service")
+
+    assert service.get(original["job_id"], "test-tenant")["principal_type"] == "user"
