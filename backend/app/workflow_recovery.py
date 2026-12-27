@@ -5,7 +5,8 @@ completion notification was missed. Artifact and job resolution stays scoped.
 """
 from __future__ import annotations
 
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from .workflow_runtime import DurableWorkflowRuntime
 
@@ -28,7 +29,7 @@ class WorkflowRecoveryCoordinator:
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
             raise ValueError("limit must be between 1 and 100")
         if not isinstance(context, dict):
-            raise ValueError("workflow recovery context must be an object")
+            raise TypeError("workflow recovery context must be an object")
 
         counters = {"scanned": 0, "owned": 0, "resumed": 0, "pending": 0,
                     "not_waiting": 0, "conflicted": 0, "failed": 0}
@@ -82,7 +83,7 @@ class WorkflowRecoveryCoordinator:
                     counters["not_waiting"] += 1
                     outcome = "already_processed"
                 outcomes.append({"run_id": str(run_id), "outcome": str(outcome)})
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - isolate each failed run so the bounded sweep continues
                 counters["failed"] += 1
                 outcomes.append({"run_id": str(run_id), "outcome": "recovery_error",
                                  "error_code": type(exc).__name__[:64]})
