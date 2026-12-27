@@ -358,3 +358,13 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Add regression coverage for queued cancellation, abandoned cancellation recovery, stale-worker completion rejection, and recovery idempotency.
 - [ ] Execute the focused execution-job/worker tests, Ruff, and complete backend CI; committed test definitions are not execution evidence.
 - [ ] Retain downstream idempotency and authorization for external side effects because lease expiry cannot prove a partitioned process has physically stopped.
+
+
+### Cancellation precedence across terminal races (2026-12-27)
+
+- [x] Make a queued cancellation terminal in the cancellation transaction so it cannot remain pending without a worker.
+- [x] Finalize an expired `cancel_requested` lease as cancelled and clear its lease token to fence stale workers.
+- [x] Make a worker failure honor an earlier committed cancellation instead of overwriting it with `failed`.
+- [x] Cover queued cancellation, expired cancellation recovery, stale completion/failure rejection, recovery idempotency, and cancellation-versus-failure ordering.
+- [ ] Run focused execution-job/worker pytest, Ruff, and full backend CI; source-level regression tests are not passing-test evidence.
+- [ ] Validate downstream idempotency for handlers with external effects; local lease fencing cannot reverse an operation accepted by another service.
