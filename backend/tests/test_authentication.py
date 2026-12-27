@@ -2,6 +2,8 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
+
+from app.authentication_config import validate_authentication_config
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
@@ -11,7 +13,6 @@ from app.authentication import (
     OIDCAuthenticator,
     parse_bearer_token,
 )
-from app.authentication_config import validate_authentication_config
 
 
 class StaticKeyResolver:
