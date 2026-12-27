@@ -11,6 +11,7 @@ from typing import Any
 
 from .capability_registry import CapabilityNotFoundError, CapabilityRegistry
 
+
 class CapabilityLifecycleConflict(Exception):
     """Optimistic revision or lifecycle transition conflict."""
 class CapabilityDependencyError(Exception):
