@@ -45,7 +45,7 @@ def _register_agent(client: TestClient) -> tuple[str, str]:
 
 
 def test_admission_list_returns_bounded_empty_page(tmp_path: Path) -> None:
-    client = _client(client_tmp_path)
+    client = _client(tmp_path)
     agent_id, version = _register_agent(client)
     response = client.get(
         f"/v1/agents/{agent_id}/versions/{version}/capability-admissions",
@@ -62,9 +62,9 @@ def test_admission_list_returns_bounded_empty_page(tmp_path: Path) -> None:
     [(0, 0), (201, 0), (1, -1), (1, 100001)],
 )
 def test_admission_list_rejects_out_of_range_pagination(
-    client_tmp_path: Path, limit: int, offset: int
+    tmp_path: Path, limit: int, offset: int
 ) -> None:
-    client = _client(client_tmp_path)
+    client = _client(tmp_path)
     agent_id, version = _register_agent(client)
     response = client.get(
         f"/v1/agents/{agent_id}/versions/{version}/capability-admissions",
@@ -73,16 +73,16 @@ def test_admission_list_rejects_out_of_range_pagination(
     assert response.status_code == 422
 
 
-def test_admission_list_requires_an_existing_tenant_agent_version(client_tmp_path: Path) -> None:
-    client = _client(client_tmp_path)
+def test_admission_list_requires_an_existing_tenant_agent_version(tmp_path: Path) -> None:
+    client = _client(tmp_path)
     response = client.get(
         "/v1/agents/missing.agent/versions/1.0.0/capability-admissions"
     )
     assert response.status_code == 404
 
 
-def test_admission_events_hide_missing_or_foreign_admissions(client_tmp_path: Path) -> None:
-    client = _client(client_tmp_path)
+def test_admission_events_hide_missing_or_foreign_admissions(tmp_path: Path) -> None:
+    client = _client(tmp_path)
     response = client.get(
         "/v1/agent-capability-admissions/adm-missing/events",
         params={"limit": 10, "offset": 0},
@@ -90,8 +90,8 @@ def test_admission_events_hide_missing_or_foreign_admissions(client_tmp_path: Pa
     assert response.status_code == 404
 
 
-def test_admission_events_reject_out_of_range_pagination(client_tmp_path: Path) -> None:
-    client = _client(client_tmp_path)
+def test_admission_events_reject_out_of_range_pagination(tmp_path: Path) -> None:
+    client = _client(tmp_path)
     response = client.get(
         "/v1/agent-capability-admissions/adm-missing/events",
         params={"limit": 201, "offset": 0},
@@ -99,8 +99,8 @@ def test_admission_events_reject_out_of_range_pagination(client_tmp_path: Path) 
     assert response.status_code == 422
 
 
-def test_admission_collection_requires_authentication(client_tmp_path: Path) -> None:
-    app = create_app(str(client_tmp_path / "unauthenticated.sqlite3"))
+def test_admission_collection_requires_authentication(tmp_path: Path) -> None:
+    app = create_app(str(tmp_path / "unauthenticated.sqlite3"))
     response = TestClient(app).get(
         "/v1/agent-capability-admissions/adm-missing/events"
     )
