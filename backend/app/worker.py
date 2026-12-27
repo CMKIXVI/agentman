@@ -306,8 +306,8 @@ class ExecutionJobWorker:
                 )
                 current = self.jobs.get(lease["job_id"], lease["tenant_id"])
                 if current["state"] == "cancel_requested":
-                    # Provider adapters are synchronous; do not claim termination until
-                    # the invocation returns and this worker can safely confirm it.
+                    # The isolated capability dispatcher observes this signal; synchronous
+                    # provider invocations remain non-interruptible in this worker.
                     cancel_requested.set()
             except Exception:
                 lease_lost.set()
