@@ -34,3 +34,18 @@ production deployment.
 The validation boundary deliberately preserves existing tenant, agent,
 capability, and version identifiers. No persisted identifier migration is
 performed by this contract.
+
+## Bounded collection reads
+
+New callers should use `list_page` and `events_page` for collection reads.
+Both accept a `limit` from 1 through 200 and an `offset` from 0 through
+100000; booleans, strings, floats, and null values are invalid even though
+Python treats booleans as integers. Ordering is deterministic by capability
+identity/version for admissions and by event timestamp/event ID for events.
+Every query includes the tenant scope. A missing or foreign-tenant admission
+returns the same not-found result from `events_page`.
+
+The original `list` and `events` methods remain available for compatibility
+with existing internal callers. They are not the recommended interface for
+unbounded external collection responses. The revoke update repeats the tenant
+predicate in its write statement as a defense-in-depth invariant.
