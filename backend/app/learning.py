@@ -3,6 +3,7 @@
 Proposals remain non-executable. Promotion requires the separate governed evolution path.
 """
 from __future__ import annotations
+
 from typing import Any
 
 EXTRACTOR_VERSION = "deterministic-evaluation/1.0.0"
