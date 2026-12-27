@@ -331,3 +331,11 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Remove redundant UTF-8 codec arguments where the default encoding is already UTF-8.
 - [x] Clarify that cancellation polling interrupts isolated capability processes, not synchronous provider calls.
 - [ ] Re-run Ruff and backend pytest after this lint-correction push; earlier run #315 reported 43 findings and skipped pytest.
+
+
+### Durable worker cancellation integration (2026-12-27)
+
+- [x] Add a worker-level regression that requests cancellation after a durable job enters `running`.
+- [x] Assert isolated handler termination leads to the terminal `cancelled` state.
+- [x] Assert append-only job events record both cancellation-request and termination-confirmed transitions.
+- [ ] Execute the focused worker test and full backend CI; source changes are not passing-test evidence.
