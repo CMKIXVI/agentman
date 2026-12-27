@@ -14,6 +14,10 @@ _SEMVER = re.compile(
     r"^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
     r"(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$"
 )
+_AGENT_REF = re.compile(
+    r"^[a-z0-9][a-z0-9._-]{2,127}@(0|[1-9][0-9]*)\\."
+    r"(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$"
+)
 _CAPABILITY_REF = re.compile(
     r"^[a-z0-9][a-z0-9._-]{2,127}@(0|[1-9][0-9]*)\."
     r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
@@ -56,7 +60,7 @@ def validate_workflow(definition: Any) -> list[dict[str, str]]:
 
     check_json_value(definition, "$")
 
-    allowed_root = {"workflow_id", "version", "name", "entry_node_id", "nodes", "edges"}
+    allowed_root = {"workflow_id", "version", "name", "agent_ref", "entry_node_id", "nodes", "edges"}
     for key in sorted(set(definition) - allowed_root):
         add(str(key), "Unknown workflow property")
 
@@ -117,6 +121,13 @@ def validate_workflow(definition: Any) -> list[dict[str, str]]:
         add("entry_node_id", "Must reference an existing node")
     elif node_by_id[entry].get("type") != "trigger":
         add("entry_node_id", "The entry node must be a trigger")
+
+    tool_nodes = [node for node in node_by_id.values() if node.get("type") == "tool"]
+    agent_ref = definition.get("agent_ref")
+    if tool_nodes and (not isinstance(agent_ref, str) or not _AGENT_REF.fullmatch(agent_ref)):
+        add("agent_ref", "Tool workflows must pin agent_id@semantic_version")
+    elif agent_ref is not None and (not isinstance(agent_ref, str) or not _AGENT_REF.fullmatch(agent_ref)):
+        add("agent_ref", "Must pin agent_id@semantic_version")
 
     edges = definition.get("edges")
     if not isinstance(edges, list):
