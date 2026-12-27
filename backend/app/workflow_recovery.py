@@ -68,8 +68,12 @@ class WorkflowRecoveryCoordinator:
                     outcomes.append({"run_id": str(run_id), "outcome": "artifact_hash_mismatch"})
                     continue
                 register_actions(artifact)
+                run_context = {
+                    **context,
+                    "agent_ref": artifact.definition.get("agent_ref"),
+                }
                 result, resumed = self.runtime.resume(
-                    run_id, artifact, tenant_id, company_id, subject_id, job, context
+                    run_id, artifact, tenant_id, company_id, subject_id, job, run_context
                 )
                 if resumed:
                     counters["resumed"] += 1
