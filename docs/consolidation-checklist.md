@@ -320,3 +320,14 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Add a focused regression test using a delayed cancellation signal and a deliberately slow importable handler.
 - [x] Clarify that cancellation stops local execution after observation but cannot roll back external effects already accepted downstream.
 - [ ] Run the focused worker test, Ruff, and complete backend pytest in GitHub Actions; committed test definitions are not execution evidence.
+
+
+### Backend Ruff recovery slice (2026-12-27)
+
+- [x] Replace mutable capability lifecycle state with an immutable set.
+- [x] Normalize collection ABC imports across admission, candidate promotion, capability lifecycle/registry, lesson governance, and worker modules.
+- [x] Correct mapping membership, model alias suffix handling, cognitive evidence condition structure, and tenant-backup integer range validation.
+- [x] Use type errors for invalid object/numeric/boolean types in learning and capability worker payload boundaries.
+- [x] Remove redundant UTF-8 codec arguments where the default encoding is already UTF-8.
+- [x] Clarify that cancellation polling interrupts isolated capability processes, not synchronous provider calls.
+- [ ] Re-run Ruff and backend pytest after this lint-correction push; earlier run #315 reported 43 findings and skipped pytest.
