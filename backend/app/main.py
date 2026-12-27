@@ -2637,15 +2637,27 @@ def create_app(database_path: str | None = None) -> FastAPI:
         return {**record, "created": created, "admission_id": admission["admission_id"]}
 
     @app.get("/v1/agents/{agent_id}/versions/{version}/capability-admissions")
-    def list_agent_capability_admissions(agent_id: str, version: str,
-        principal: Principal = AUTHENTICATED_PRINCIPAL) -> dict[str, Any]:
+    def list_agent_capability_admissions(
+        agent_id: str,
+        version: str,
+        limit: int = Query(default=100, ge=1, le=200),
+        offset: int = Query(default=0, ge=0, le=100000),
+        principal: Principal = AUTHENTICATED_PRINCIPAL,
+    ) -> dict[str, Any]:
         enforce_authorization(app, principal, "agent.capability", "admission.read", agent_id)
         try:
             app.state.registry.get(agent_id, version, principal.tenant_id)
         except AgentNotFoundError as exc:
             raise HTTPException(status_code=404, detail="Agent artifact not found") from exc
-        return {"items": app.state.agent_capability_admissions.list(
-            principal.tenant_id, agent_id, version)}
+        items = app.state.agent_capability_admissions.list_page(
+            principal.tenant_id, agent_id, version, limit, offset
+        )
+        return {
+            "items": items,
+            "limit": limit,
+            "offset": offset,
+            "next_offset": offset + limit if len(items) == limit else None,
+        }
 
     @app.post("/v1/agent-capability-admissions/{admission_id}/approve")
     def approve_agent_capability_admission(admission_id: str,
@@ -2675,12 +2687,23 @@ def create_app(database_path: str | None = None) -> FastAPI:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     @app.get("/v1/agent-capability-admissions/{admission_id}/events")
-    def get_agent_capability_admission_events(admission_id: str,
-        principal: Principal = AUTHENTICATED_PRINCIPAL) -> dict[str, Any]:
+    def get_agent_capability_admission_events(
+        admission_id: str,
+        limit: int = Query(default=100, ge=1, le=200),
+        offset: int = Query(default=0, ge=0, le=100000),
+        principal: Principal = AUTHENTICATED_PRINCIPAL,
+    ) -> dict[str, Any]:
         enforce_authorization(app, principal, "agent.capability", "admission.events.read", admission_id)
         try:
-            items = app.state.agent_capability_admissions.events(admission_id, principal.tenant_id)
-            return {"items": items, "count": len(items)}
+            items = app.state.agent_capability_admissions.events_page(
+                admission_id, principal.tenant_id, limit, offset
+            )
+            return {
+                "items": items,
+                "limit": limit,
+                "offset": offset,
+                "next_offset": offset + limit if len(items) == limit else None,
+            }
         except AdmissionNotFound as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
