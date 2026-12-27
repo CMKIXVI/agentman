@@ -1,11 +1,16 @@
 """Tenant-scoped immutable workflow artifact registry."""
 from __future__ import annotations
-import hashlib, json, re, sqlite3
+import hashlib
+import json
+import re
+import sqlite3
+from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
+
 from .workflow_contract import validate_workflow
 
 _ID = re.compile(r"^[a-z0-9][a-z0-9._-]{2,127}$")
