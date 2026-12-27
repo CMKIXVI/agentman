@@ -299,3 +299,24 @@ def test_unhashable_edge_kind_returns_validation_error(kind):
     workflow["edges"][0]["kind"] = kind
     errors = validate_workflow(workflow)
     assert any(error["path"] == "edges[0].kind" for error in errors)
+
+
+
+@pytest.mark.parametrize(
+    "agent_ref",
+    ["Agent@1.2.3", "agent@1.2", "agent@", "@1.2.3", "agent@01.2.3", 7, None],
+)
+def test_rejects_malformed_optional_agent_reference(agent_ref):
+    definition = valid_workflow()
+    definition["agent_ref"] = agent_ref
+    assert any(error["path"] == "agent_ref" for error in validate_workflow(definition))
+
+
+def test_accepts_exact_semver_agent_reference():
+    definition = valid_workflow()
+    definition["agent_ref"] = "sales.enrichment@2.4.1"
+    assert validate_workflow(definition) == []
+
+
+def test_legacy_workflow_without_agent_reference_remains_valid():
+    assert validate_workflow(valid_workflow()) == []
