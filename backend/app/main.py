@@ -2656,7 +2656,7 @@ def create_app(database_path: str | None = None) -> FastAPI:
             "items": items,
             "limit": limit,
             "offset": offset,
-            "next_offset": offset + limit if len(items) == limit else None,
+            "next_offset": offset + limit if len(items) == limit and offset + limit <= 100000 else None,
         }
 
     @app.post("/v1/agent-capability-admissions/{admission_id}/approve")
@@ -2702,7 +2702,7 @@ def create_app(database_path: str | None = None) -> FastAPI:
                 "items": items,
                 "limit": limit,
                 "offset": offset,
-                "next_offset": offset + limit if len(items) == limit else None,
+                "next_offset": offset + limit if len(items) == limit and offset + limit <= 100000 else None,
             }
         except AdmissionNotFound as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
