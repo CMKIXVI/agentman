@@ -252,6 +252,14 @@ class DurableExecutionJobService:
             "workload_hash": workload_hash, "payload": payload,
             "max_attempts": max_attempts, "priority": priority,
         }).encode()).hexdigest()
+        # Existing rows created before principal binding used this fingerprint.
+        # Accept their replay only when the persisted owner also matches.
+        legacy_request_hash = hashlib.sha256(canonical_json({
+            "workload_kind": workload_kind, "handler_id": handler_id,
+            "handler_version": handler_version, "workload_ref": workload_ref,
+            "workload_hash": workload_hash, "payload": payload,
+            "max_attempts": max_attempts, "priority": priority,
+        }).encode()).hexdigest()
         key_hash = hashlib.sha256(idempotency_key.encode()).hexdigest()
         now = _timestamp()
         correlation = correlation_id or str(uuid.uuid4())
@@ -262,7 +270,15 @@ class DurableExecutionJobService:
                 (tenant_id, key_hash),
             ).fetchone()
             if existing:
-                if existing["request_hash"] != request_hash:
+                same_principal = (
+                    existing["subject_id"] == subject_id
+                    and existing["principal_type"] == principal_type
+                )
+                same_request = existing["request_hash"] == request_hash
+                compatible_legacy_replay = (
+                    same_principal and existing["request_hash"] == legacy_request_hash
+                )
+                if not same_request and not compatible_legacy_replay:
                     raise JobConflictError("idempotency key was already used for a different job request")
                 return self._record(existing), False
             job_id = str(uuid.uuid4())
