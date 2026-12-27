@@ -58,14 +58,16 @@ def submit(client, key="worker-test-job"):
     )
 
 
-def make_worker(client, worker_id="test-worker", capability_handlers=None, secret_broker=None):
+def make_worker(
+    client, worker_id="test-worker", capability_handlers=None, secret_broker=None, lease_seconds=6
+):
     state = client.app.state
     return ExecutionJobWorker(
         state.execution_jobs, state.registry, state.executions,
         capabilities=state.capabilities, admissions=state.agent_capability_admissions,
         capability_handlers=capability_handlers,
         secret_broker=secret_broker,
-        worker_id=worker_id, lease_seconds=6, poll_interval_seconds=0.05,
+        worker_id=worker_id, lease_seconds=lease_seconds, poll_interval_seconds=0.05,
     )
 
 
