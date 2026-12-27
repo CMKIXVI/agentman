@@ -517,3 +517,46 @@ def test_worker_rejects_changed_agent_hash_in_admitted_payload(client):
     assert worker.run_once() is True
     failed = client.app.state.execution_jobs.get(job["job_id"], "test-tenant")
     assert failed["state"] == "failed"
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "storage"),
+    [
+        ("admission_id", "forged-admission", "payload"),
+        ("agent_id", "other.agent", "payload"),
+        ("agent_version", "2.0.0", "payload"),
+        ("agent_hash", "f" * 64, "payload"),
+        ("capability_id", "crm.contact.write", "payload"),
+        ("capability_version", "2.0.0", "payload"),
+        ("capability_hash", "f" * 64, "payload"),
+        ("workload_hash", "f" * 64, "job"),
+        ("handler_id", "provider.other", "job"),
+        ("handler_version", "2.0.0", "job"),
+    ],
+)
+def test_worker_rejects_each_tampered_admission_binding(client, field, value, storage):
+    job, _ = enqueue_admitted_agent_capability(client, f"tampered-binding-{field}")
+    if storage == "payload":
+        payload = dict(job["payload"])
+        payload[field] = value
+        with client.app.state.execution_jobs._connect() as connection:
+            connection.execute(
+                "UPDATE execution_jobs SET payload_json=? WHERE job_id=?",
+                (json.dumps(payload, sort_keys=True, separators=(",", ":")), job["job_id"]),
+            )
+    else:
+        # Column names are selected only from the fixed parameter set above.
+        with client.app.state.execution_jobs._connect() as connection:
+            connection.execute(
+                f"UPDATE execution_jobs SET {field}=? WHERE job_id=?",
+                (value, job["job_id"]),
+            )
+
+    worker = make_worker(
+        client,
+        capability_handlers={("provider.fake", "1.0.0"): capability_test_read_contact},
+    )
+    assert worker.run_once() is True
+    failed = client.app.state.execution_jobs.get(job["job_id"], "test-tenant")
+    assert failed["state"] == "failed"
+    assert failed["error_code"] == "provider_execution_failed"
