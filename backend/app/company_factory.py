@@ -5,7 +5,11 @@ import re
 from typing import Any
 
 from .enterprise_context import (
-    ContextConflictError, ContextValidationError, _canonical, _digest, _now,
+    ContextConflictError,
+    ContextValidationError,
+    _canonical,
+    _digest,
+    _now,
 )
 
 _SLUG = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
