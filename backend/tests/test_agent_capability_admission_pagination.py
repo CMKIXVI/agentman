@@ -79,3 +79,64 @@ def test_revoke_requires_the_admission_tenant(tmp_path):
         service.revoke("adm-1", "tenant-b", "operator", "wrong tenant")
     assert service.list("tenant-a", "agent-a", "1")[0]["status"] == "approved"
     assert service.revoke("adm-1", "tenant-a", "operator", "policy change")["status"] == "revoked"
+
+@pytest.mark.parametrize(
+    ("tenant_id", "agent_id", "version"),
+    [("", "agent-a", "1"), ("tenant-a", "", "1"), ("tenant-a", "agent-a", "")],
+)
+def test_list_page_rejects_missing_scope_identity(tmp_path, tenant_id, agent_id, version):
+    service = _service(tmp_path)
+    with pytest.raises(AdmissionError):
+        service.list_page(tenant_id, agent_id, version)
+
+
+@pytest.mark.parametrize(("limit", "offset"), [(1, 0), (200, 100000)])
+def test_events_page_accepts_exact_documented_limits(tmp_path, limit, offset):
+    service = _service(tmp_path)
+    assert service.events_page("adm-1", "tenant-a", limit, offset) == (
+        service.events_page("adm-1", "tenant-a", limit, offset)
+    )
+
+
+def test_events_page_missing_and_foreign_admissions_have_same_error(tmp_path):
+    service = _service(tmp_path)
+    with pytest.raises(AdmissionNotFound, match="admission was not found"):
+        service.events_page("missing", "tenant-a")
+    with pytest.raises(AdmissionNotFound, match="admission was not found"):
+        service.events_page("adm-1", "tenant-b")
+
+
+def test_events_page_orders_equal_timestamps_by_event_id(tmp_path):
+    service = _service(tmp_path)
+    with sqlite3.connect(service.database_path) as db:
+        db.execute(
+            "INSERT INTO agent_capability_admission_events VALUES(?,?,?,?,?,?,?)",
+            ("event-a", "adm-1", "tenant-a", "actor", "approved", "{}", "2026-01-02T00:00:00Z"),
+        )
+        db.execute(
+            "INSERT INTO agent_capability_admission_events VALUES(?,?,?,?,?,?,?)",
+            ("event-z", "adm-1", "tenant-a", "actor", "approved", "{}", "2026-01-02T00:00:00Z"),
+        )
+    page = service.events_page("adm-1", "tenant-a", limit=20)
+    tied = [item["event_id"] for item in page if item["created_at"] == "2026-01-02T00:00:00Z"]
+    assert tied == ["event-a", "event-z"]
+
+
+def test_list_page_returns_empty_for_unknown_agent_scope(tmp_path):
+    service = _service(tmp_path)
+    assert service.list_page("tenant-a", "agent-missing", "1") == []
+
+
+def test_events_page_decodes_details_without_exposing_storage_column(tmp_path):
+    service = _service(tmp_path)
+    item = service.events_page("adm-1", "tenant-a", limit=1)[0]
+    assert item["detail"] == {"index": 0}
+    assert "detail_json" not in item
+
+
+def test_events_page_rejects_invalid_pagination_before_database_lookup(tmp_path):
+    service = _service(tmp_path)
+    with pytest.raises(AdmissionError):
+        service.events_page("missing", "tenant-a", limit=True)
+    with pytest.raises(AdmissionError):
+        service.events_page("missing", "tenant-a", offset=-1)
