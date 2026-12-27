@@ -954,3 +954,46 @@ def test_job_idempotency_key_cannot_cross_principal_types(client):
         _create_same_capability_job(service, principal_type="service")
 
     assert service.get(original["job_id"], "test-tenant")["principal_type"] == "user"
+
+
+def _legacy_capability_request_hash():
+    legacy_request = {
+        "workload_kind": "provider_invocation",
+        "handler_id": "provider.fake",
+        "handler_version": "1.0.0",
+        "workload_ref": "capability:crm.contact.read@1.0.0",
+        "workload_hash": hashlib.sha256(b"same-workload").hexdigest(),
+        "payload": {"capability_id": "crm.contact.read", "input": {"contact_id": "contact-123"}},
+        "max_attempts": 1,
+        "priority": 0,
+    }
+    canonical = json.dumps(legacy_request, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def test_legacy_idempotency_record_replays_for_its_original_principal(client):
+    service = client.app.state.execution_jobs
+    original, _ = _create_same_capability_job(service)
+    with service._connect() as connection:
+        connection.execute(
+            "UPDATE execution_jobs SET request_hash=? WHERE job_id=?",
+            (_legacy_capability_request_hash(), original["job_id"]),
+        )
+
+    replay, created = _create_same_capability_job(service)
+
+    assert created is False
+    assert replay["job_id"] == original["job_id"]
+
+
+def test_legacy_idempotency_record_rejects_a_different_principal(client):
+    service = client.app.state.execution_jobs
+    original, _ = _create_same_capability_job(service)
+    with service._connect() as connection:
+        connection.execute(
+            "UPDATE execution_jobs SET request_hash=? WHERE job_id=?",
+            (_legacy_capability_request_hash(), original["job_id"]),
+        )
+
+    with pytest.raises(JobConflictError, match="different job request"):
+        _create_same_capability_job(service, subject_id="other-user")
