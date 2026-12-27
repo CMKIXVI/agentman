@@ -788,9 +788,14 @@ def create_app(database_path: str | None = None) -> FastAPI:
             action_name = "capability:" + node["capability_ref"]
             if action_name in app.state.workflow_runtime.actions:
                 continue
-            def dispatch(payload, context, cid=capability_id, cv=capability_version,
-                         aid=agent_id, av=agent_version):
+            def dispatch(payload, context, cid=capability_id, cv=capability_version):
                 principal = context["principal"]
+                pinned_agent_ref = context.get("agent_ref")
+                if not isinstance(pinned_agent_ref, str) or "@" not in pinned_agent_ref:
+                    raise WorkflowRunActionUnavailable("workflow agent pin is missing")
+                aid, av = pinned_agent_ref.rsplit("@", 1)
+                if not aid or not av:
+                    raise WorkflowRunActionUnavailable("workflow agent pin is malformed")
                 try:
                     admission = app.state.agent_capability_admissions.resolve_one_for_execution(
                         principal.tenant_id, aid, av, cid, cv
@@ -857,7 +862,10 @@ def create_app(database_path: str | None = None) -> FastAPI:
             register_workflow_actions(artifact)
             result, created = app.state.workflow_runtime.execute(
                 artifact, principal.tenant_id, request.company_id, principal.subject_id,
-                idempotency_key, request.input, {"principal":principal})
+                idempotency_key, request.input, {
+                    "principal": principal,
+                    "agent_ref": artifact.definition.get("agent_ref"),
+                })
             return {**result,"created":created}
         except WorkflowArtifactNotFoundError as exc:
             raise HTTPException(status_code=404, detail="Workflow version not found") from exc
@@ -889,7 +897,10 @@ def create_app(database_path: str | None = None) -> FastAPI:
             job = app.state.execution_jobs.get(job_id, principal.tenant_id)
             result, resumed = app.state.workflow_runtime.resume(
                 run_id, artifact, principal.tenant_id, company_id, principal.subject_id,
-                job, {"principal": principal})
+                job, {
+                    "principal": principal,
+                    "agent_ref": artifact.definition.get("agent_ref"),
+                })
             return {"run": result, "resumed": resumed}
         except WorkflowRunNotFound as exc:
             raise HTTPException(status_code=404, detail="Workflow run not found") from exc
