@@ -673,12 +673,14 @@ def test_queued_cancellation_is_terminal_without_waiting_for_worker(client):
     assert events[-1]["reason_code"] == "cancellation_confirmed_before_claim"
 
 
-def test_expired_worker_lease_finalizes_pending_cancellation(client):
-    job = enqueue_capability(client, "expired-cancel-lease")
+@pytest.mark.parametrize("start_worker", [False, True])
+def test_expired_worker_lease_finalizes_pending_cancellation(client, start_worker):
+    job = enqueue_capability(client, f"expired-cancel-lease-{start_worker}")
     service = client.app.state.execution_jobs
     claim = service.claim("lost-cancel-worker", lease_seconds=10)
     assert claim is not None and claim["job_id"] == job["job_id"]
-    service.start(job["job_id"], "test-tenant", "lost-cancel-worker", claim["lease_token"])
+    if start_worker:
+        service.start(job["job_id"], "test-tenant", "lost-cancel-worker", claim["lease_token"])
     requested = service.request_cancel(
         job["job_id"], "test-tenant", "test-operator"
     )
@@ -738,3 +740,56 @@ def test_durable_cancellation_wins_worker_failure_race(client):
         "cancel_requested", "cancelled"
     ]
     assert events[-1]["reason_code"] == "cancellation_won_failure_race"
+
+
+
+def test_expired_running_job_without_cancellation_remains_ambiguous_failure(client):
+    job = enqueue_capability(client, "expired-running-ambiguous")
+    service = client.app.state.execution_jobs
+    claim = service.claim("ambiguous-worker", lease_seconds=10)
+    assert claim is not None
+    service.start(job["job_id"], "test-tenant", "ambiguous-worker", claim["lease_token"])
+    with service._connect() as connection:
+        connection.execute(
+            "UPDATE execution_jobs SET lease_expires_at=? WHERE job_id=?",
+            ("2000-01-01T00:00:00+00:00", job["job_id"]),
+        )
+
+    recovered = service.recover_expired_leases()
+    assert recovered["failed_ambiguous_running"] == 1
+    assert recovered["cancelled_after_cancel_request"] == 0
+    failed = service.get(job["job_id"], "test-tenant")
+    assert failed["state"] == "failed"
+    assert failed["error_code"] == "worker_lost_ambiguous_outcome"
+    assert service.claim("retry-ambiguous", lease_seconds=5) is None
+
+
+def test_expired_lease_before_start_is_requeued_when_not_cancelled(client):
+    job = enqueue_capability(client, "expired-leased-requeue")
+    service = client.app.state.execution_jobs
+    claim = service.claim("unstarted-worker", lease_seconds=10)
+    assert claim is not None
+    with service._connect() as connection:
+        connection.execute(
+            "UPDATE execution_jobs SET lease_expires_at=? WHERE job_id=?",
+            ("2000-01-01T00:00:00+00:00", job["job_id"]),
+        )
+
+    recovered = service.recover_expired_leases()
+    assert recovered["requeued_leased"] == 1
+    queued = service.get(job["job_id"], "test-tenant")
+    assert queued["state"] == "queued"
+    assert queued["attempt"] == 0
+    assert service.claim("replacement-worker", lease_seconds=5) is not None
+
+
+def test_queued_cancellation_request_is_idempotent(client):
+    job = enqueue_capability(client, "queued-cancellation-idempotent")
+    service = client.app.state.execution_jobs
+    first = service.request_cancel(job["job_id"], "test-tenant", "operator-one")
+    second = service.request_cancel(job["job_id"], "test-tenant", "operator-two")
+
+    assert first["state"] == second["state"] == "cancelled"
+    events = service.list_events(job["job_id"], "test-tenant")
+    assert [event["to_state"] for event in events] == ["queued", "cancelled"]
+    assert events[-1]["actor_id"] == "operator-one"
