@@ -260,3 +260,13 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Document the HTTP query and response contract, including the empty-page termination rule.
 - [ ] Add HTTP-level tests for defaults, bounds, tenant authorization, page metadata, and missing/foreign admission equivalence.
 - [ ] Run focused backend pytest and Ruff; route implementation and committed test definitions are not execution evidence.
+
+
+### Capability admission HTTP regression coverage (2026-12-27)
+
+- [x] Add FastAPI TestClient coverage for the tenant-scoped admission collection response envelope.
+- [x] Reject invalid limit and offset query values at the HTTP boundary for admission and event collections.
+- [x] Verify an agent version absent from the authenticated tenant registry returns 404 before admission data is listed.
+- [x] Verify missing/foreign admission event reads return the non-disclosing 404 contract.
+- [x] Verify admission event collection requests require an authenticated active tenant.
+- [ ] Execute the focused API and service pagination test modules and record completed CI results; committed test definitions are not passing-test evidence.
