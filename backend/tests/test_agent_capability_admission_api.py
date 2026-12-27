@@ -12,7 +12,6 @@ from app.authentication import require_authenticated_principal
 from app.main import create_app
 from app.principal import Principal
 
-
 ROOT = Path(__file__).resolve().parents[2]
 
 
