@@ -865,7 +865,7 @@ def create_app(database_path: str | None = None) -> FastAPI:
                     raise WorkflowRunActionUnavailable("trusted capability handler binding changed")
                 kind, handler, handler_version = binding
                 key = "wf-" + hashlib.sha256((context["run_id"] + ":" + context["node_id"] + ":" + cid + ":" + cv).encode()).hexdigest()[:48]
-                job, created = app.state.execution_jobs.create(
+                job, _ = app.state.execution_jobs.create(
                     tenant_id=principal.tenant_id, subject_id=principal.subject_id,
                     principal_type=principal.principal_type, workload_kind=kind,
                     handler_id=handler, handler_version=handler_version,
