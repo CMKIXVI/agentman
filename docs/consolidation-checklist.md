@@ -540,3 +540,9 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Add Go unit tests for missing/unsafe context fields, canonical legacy company IDs, malformed payloads, payload size, evidence count, duplicate evidence, and promotion separation.
 - [ ] Verify the module with the repository's CI workflow and add Go tests/static analysis to CI after confirming toolchain policy.
 - [ ] Map this internal contract to the authoritative YNDRA source only after upstream repository, immutable revision, module path, and SPDX license are verified.
+
+### Go learning contract boundary regressions (2027-01-02)
+
+- [x] Expand Go contract tests to 20 test functions covering server context, legacy-compatible company tenant IDs, unsafe identifiers, exact identity and payload boundaries, JSON serialization, evidence limits, and promotion separation.
+- [x] Verify the standalone module with `go test ./...`, `go test -race ./...`, and `go vet ./...` using Go 1.23.2; all passed locally.
+- [ ] Add the module to repository CI after agreeing the supported Go toolchain and runner setup.

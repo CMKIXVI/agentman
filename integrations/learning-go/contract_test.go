@@ -83,11 +83,44 @@ func TestValidateCandidateInputRejectsUnsafeEvidenceID(t *testing.T) {
 func TestValidateCandidateInputDoesNotGrantPromotion(t *testing.T) {
 	input := CandidateInput{CapabilityID: "search", BaseVersion: "1.0.0", ExperienceIDs: []string{"exp-1"}}
 	if err := ValidateCandidateInput(input); err != nil { t.Fatal(err) }
-	// The contract intentionally exposes no Promote method on Adapter.
 	var _ interface {
 		RecordExperience(context.Context, ExecutionContext, ExperienceInput) (ExperienceReceipt, error)
 		ProposeCandidate(context.Context, ExecutionContext, CandidateInput) (CandidateProposal, error)
 	} = (*fakeAdapter)(nil)
+}
+
+func TestValidateContextAcceptsMaximumIdentityLength(t *testing.T) {
+	ctx := validContext(); ctx.TraceID = "a" + strings.Repeat("b", MaxIdentityBytes-1)
+	if err := ValidateContext(ctx); err != nil { t.Fatalf("maximum-length identity rejected: %v", err) }
+}
+
+func TestValidateExperienceInputRejectsOverlongOutcome(t *testing.T) {
+	input := ExperienceInput{RunID: "run-1", Outcome: strings.Repeat("x", 65), Payload: map[string]any{}}
+	if !errors.Is(ValidateExperienceInput(input), ErrInvalidInput) { t.Fatal("overlong outcome accepted") }
+}
+
+func TestValidateExperienceInputAcceptsPayloadAtLimit(t *testing.T) {
+	const jsonEnvelopeBytes = len(`{"body":""}`)
+	input := ExperienceInput{RunID: "run-1", Outcome: "ok", Payload: map[string]any{"body": strings.Repeat("x", MaxPayloadBytes-jsonEnvelopeBytes)}}
+	if err := ValidateExperienceInput(input); err != nil { t.Fatalf("payload at exact byte limit rejected: %v", err) }
+}
+
+func TestValidateCandidateInputAcceptsMaximumEvidenceCount(t *testing.T) {
+	input := CandidateInput{CapabilityID: "search", BaseVersion: "1.0.0", ExperienceIDs: makeIDs(100)}
+	if err := ValidateCandidateInput(input); err != nil { t.Fatalf("maximum evidence count rejected: %v", err) }
+}
+
+func TestValidateCandidateInputRejectsUnsafeCapabilityAndVersion(t *testing.T) {
+	cases := []CandidateInput{
+		{CapabilityID: "../search", BaseVersion: "1.0.0", ExperienceIDs: []string{"exp-1"}},
+		{CapabilityID: "search", BaseVersion: "1.0.0?admin=true", ExperienceIDs: []string{"exp-1"}},
+	}
+	for i, input := range cases { if !errors.Is(ValidateCandidateInput(input), ErrInvalidInput) { t.Fatalf("case %d: unsafe capability/version accepted", i) } }
+}
+
+func TestValidateCandidateInputRejectsBlankEvidenceID(t *testing.T) {
+	input := CandidateInput{CapabilityID: "search", BaseVersion: "1.0.0", ExperienceIDs: []string{" "}}
+	if !errors.Is(ValidateCandidateInput(input), ErrInvalidInput) { t.Fatal("blank evidence ID accepted") }
 }
 
 type fakeAdapter struct{}
