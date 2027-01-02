@@ -14,6 +14,7 @@ from app.enterprise_context import (
     ContextNotFoundError,
     ContextValidationError,
     EnterpriseContextService,
+    _validate_actor,
 )
 from app.main import create_app
 from app.tenant_registry import TenantRegistry
@@ -400,3 +401,29 @@ def test_evidence_review_api_denies_missing_review_capability(tmp_path):
         json={"decision": "rejected", "reason": "Insufficient corroborating source"},
     )
     assert response.status_code == 403
+
+
+@pytest.mark.parametrize("codepoint", [*range(0x00, 0x20), 0x7F, *range(0x80, 0xA0)])
+def test_actor_identifier_rejects_c0_del_and_c1_control_characters(codepoint):
+    with pytest.raises(ContextValidationError, match="control characters"):
+        _validate_actor(f"service{chr(codepoint)}worker")
+
+
+@pytest.mark.parametrize("actor_id", [" actor", "actor ", "\tactor", "actor\n"])
+def test_actor_identifier_rejects_non_canonical_edge_whitespace(actor_id):
+    with pytest.raises(ContextValidationError, match="leading or trailing whitespace"):
+        _validate_actor(actor_id)
+
+
+def test_actor_identifier_accepts_unicode_subjects_and_internal_spaces():
+    _validate_actor("service account: opérateur 東京")
+
+
+@pytest.mark.parametrize("actor_id", ["", " " * 2, "x" * 257, None, 17])
+def test_actor_identifier_rejects_empty_oversized_and_non_string_values(actor_id):
+    with pytest.raises(ContextValidationError, match="1 to 256 characters"):
+        _validate_actor(actor_id)
+
+
+def test_actor_identifier_accepts_exact_length_boundary():
+    _validate_actor("x" * 256)
