@@ -893,18 +893,16 @@ def test_execution_job_event_ledger_rejects_update_and_delete(client):
     service = client.app.state.execution_jobs
     event = service.list_events(job["job_id"], "test-tenant")[0]
 
-    with service._connect() as connection:
-        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
-            connection.execute(
-                "UPDATE execution_job_events SET reason_code=? WHERE event_id=?",
-                ("rewritten", event["event_id"]),
-            )
-    with service._connect() as connection:
-        with pytest.raises(Exception, match="append-only"):
-            connection.execute(
-                "DELETE FROM execution_job_events WHERE event_id=?",
-                (event["event_id"],),
-            )
+    with service._connect() as connection, pytest.raises(sqlite3.IntegrityError, match="append-only"):
+        connection.execute(
+            "UPDATE execution_job_events SET reason_code=? WHERE event_id=?",
+            ("rewritten", event["event_id"]),
+        )
+    with service._connect() as connection, pytest.raises(Exception, match="append-only"):
+        connection.execute(
+            "DELETE FROM execution_job_events WHERE event_id=?",
+            (event["event_id"],),
+        )
     assert service.list_events(job["job_id"], "test-tenant")[0]["reason_code"] == "job_admitted"
 
 
