@@ -613,3 +613,10 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Preserve printable Unicode subject identifiers and internal spaces for legitimate identity-provider subjects.
 - [x] Add regression coverage for all 66 ASCII C0/DEL/C1 control code points, whitespace variants, empty/non-string/oversized identities, Unicode acceptance, and the exact 256-character boundary.
 - [ ] Execute the focused enterprise-context pytest module and full backend suite; these source changes are committed but not yet test-verified.
+
+
+### Actor identity Ruff follow-up (2027-01-02)
+
+- [x] Inspect push CI run 53289430333: frontend contract tests, typecheck/build, and Go formatting/unit/race/vet passed; backend Ruff stopped before pytest.
+- [x] Apply Ruff's exact PIE808 correction to the C0 control-codepoint parametrization by using `range(0x20)`; retain the explicit DEL and C1 ranges.
+- [ ] Confirm a fresh CI run reports backend Ruff clean and proceeds to pytest; the prior backend pytest step was skipped after lint failure.
