@@ -25,9 +25,16 @@ export function parseWorkflowRunInput(raw: string): WorkflowRunInputResult {
 }
 
 export function parseWorkflowRunEvents(value: unknown): Record<string, unknown>[] | null {
-  if (!Array.isArray(value) || value.length > 200) return null;
-  if (value.some(event => !event || typeof event !== "object" || Array.isArray(event))) return null;
-  return value as Record<string, unknown>[];
+  const items = Array.isArray(value)
+    ? value
+    : value && typeof value === "object" && !Array.isArray(value) &&
+        "items" in value && Array.isArray(value.items) &&
+        "count" in value && value.count === value.items.length
+      ? value.items
+      : null;
+  if (!items || items.length > 200) return null;
+  if (items.some(event => !event || typeof event !== "object" || Array.isArray(event))) return null;
+  return items as Record<string, unknown>[];
 }
 
 export function isSafeWorkflowRunId(value: string): boolean {
