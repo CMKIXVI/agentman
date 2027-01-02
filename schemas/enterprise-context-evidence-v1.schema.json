@@ -81,5 +81,53 @@
       "type": "object",
       "maxProperties": 128
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "relationship_id"
+        ],
+        "properties": {
+          "relationship_id": {
+            "type": "string"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "relationship_version"
+        ],
+        "properties": {
+          "relationship_version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "relationship_version"
+        ],
+        "properties": {
+          "relationship_version": {
+            "type": "integer"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "relationship_id"
+        ],
+        "properties": {
+          "relationship_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  ]
 }
