@@ -429,7 +429,7 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 ### Repository access and verification checkpoint (2027-01-02)
 
 - [ ] Reconfirm the migration branch head and open PR head before the next source edit; the GitHub branch search and PR metadata are available, but branch-name Contents API reads returned HTTP 404 in this run.
-- [ ] Restore a branch-scoped file read/write path or provide a GitHub credential with Contents/Commit write access; do not infer branch state from default-branch commit search.
+- [x] Confirm branch-scoped Contents writes are available; after the initial branch-name read returned 404, exact-commit reads and PR head metadata succeeded. Continue anchoring reads to the verified PR head SHA and verify the PR head after each write.
 - [ ] After access is restored, resume implementation with the highest-priority end-to-end gap: authenticated workflow registration, immutable version retrieval, run creation and event inspection from the visual editor.
 - [ ] Record actual CI run results for backend Ruff/pytest and frontend contract/typecheck/build checks; existing checklist entries explicitly distinguish source changes from executed verification.
 - [ ] Confirm the YNDRA source revision and license before implementing the Go boundary; keep learning proposals separate from evaluation and promotion authority.
