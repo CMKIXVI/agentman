@@ -65,7 +65,8 @@ cannot determine whether a request completed, it retains the same key while the 
 retries the unchanged input; editing the company or input starts a new intent.
 
 The studio exposes an explicit event refresh against the tenant/company-scoped run
-events endpoint. Event refresh is a snapshot operation, not a streaming subscription.
+events endpoint. It validates the backend `{items, count}` pagination envelope and
+renders at most 200 object records. Event refresh is a snapshot operation, not a streaming subscription.
 The backend remains authoritative for capability admission, tenant membership,
 authorization and execution. A browser-generated idempotency key is not an authorization
 credential and does not replace backend principal binding.
