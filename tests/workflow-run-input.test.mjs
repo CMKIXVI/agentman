@@ -71,3 +71,92 @@ test("event parser accepts an empty page and rejects malformed envelope members"
   assert.equal(parseWorkflowRunEvents({ items: [null], count: 1 }), null);
   assert.equal(parseWorkflowRunEvents({ items: [], count: "0" }), null);
 });
+
+test("event parser rejects sparse arrays rather than skipping missing records", () => {
+  const sparse = new Array(1);
+  assert.equal(parseWorkflowRunEvents(sparse), null);
+  const sparsePage = new Array(2);
+  sparsePage[1] = { event_type: "run.completed" };
+  assert.equal(parseWorkflowRunEvents(sparsePage), null);
+});
+
+test("event parser rejects arrays and primitives as event records", () => {
+  for (const event of [[], 0, false, "", "run.started"]) {
+    assert.equal(parseWorkflowRunEvents([event]), null);
+  }
+});
+
+test("event parser preserves valid object records and does not mutate the source page", () => {
+  const first = { event_type: "run.started", sequence: 1 };
+  const second = { event_type: "run.completed", sequence: 2 };
+  const source = [first, second];
+  const parsed = parseWorkflowRunEvents(source);
+  assert.deepEqual(parsed, source);
+  assert.notEqual(parsed, source);
+  assert.equal(parsed?.[0], first);
+  assert.equal(parsed?.[1], second);
+});
+
+test("event parser enforces the exact maximum page size", () => {
+  const maximum = Array.from({ length: 200 }, (_, sequence) => ({ sequence }));
+  assert.equal(parseWorkflowRunEvents(maximum)?.length, 200);
+  assert.equal(parseWorkflowRunEvents([...maximum, {}]), null);
+});
+
+test("event parser rejects inconsistent and malformed pagination envelopes", () => {
+  for (const page of [
+    { items: [], count: -1 },
+    { items: [], count: 1 },
+    { items: {}, count: 0 },
+    { items: null, count: 0 },
+    { items: [], count: 0.5 },
+    { items: [], count: NaN },
+  ]) {
+    assert.equal(parseWorkflowRunEvents(page), null);
+  }
+});
+
+test("run identifiers reject URL path separators and control characters", () => {
+  for (const value of ["a/b", "a\\\\b", "a\\n", "a\\r", "a\\u0000", "a\\u001f"]) {
+    assert.equal(isSafeWorkflowRunId(value), false);
+  }
+});
+
+test("run identifiers accept opaque punctuation without treating it as a path", () => {
+  for (const value of ["run_01", "run:01", "run.01", "run-01", "opaque%2Fsegment"]) {
+    assert.equal(isSafeWorkflowRunId(value), true);
+  }
+});
+
+test("company identifiers enforce the lower and upper byte-independent length bounds", () => {
+  assert.equal(isSafeCompanyId("ab"), true);
+  assert.equal(isSafeCompanyId("a".repeat(128)), true);
+  assert.equal(isSafeCompanyId("a".repeat(129)), false);
+});
+
+test("company identifiers reject URL delimiters and non-ASCII lookalikes", () => {
+  for (const value of ["company?x", "company#x", "company@x", "companyé", "公司", "company\\u200b"]) {
+    assert.equal(isSafeCompanyId(value), false);
+  }
+});
+
+test("run input accepts nested JSON values without rewriting them", () => {
+  const raw = JSON.stringify({ nested: { list: [1, true, null, "x"] } });
+  assert.deepEqual(parseWorkflowRunInput(raw), {
+    ok: true,
+    value: { nested: { list: [1, true, null, "x"] } },
+  });
+});
+
+test("run input rejects whitespace-only and trailing-token JSON", () => {
+  for (const raw of ["", "   ", "{} {}", "{ } trailing"]) {
+    assert.equal(parseWorkflowRunInput(raw).ok, false);
+  }
+});
+
+test("run input uses an inclusive 64 KiB UTF-8 boundary", () => {
+  const exact = JSON.stringify({ value: "x".repeat(64 * 1024 - 12) });
+  assert.equal(new TextEncoder().encode(exact).byteLength, 64 * 1024);
+  assert.equal(parseWorkflowRunInput(exact).ok, true);
+  assert.equal(parseWorkflowRunInput(exact + " ").ok, false);
+});
