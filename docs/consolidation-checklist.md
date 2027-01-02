@@ -529,3 +529,14 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [ ] Add fake-adapter contract tests and upstream conformance tests after provenance is pinned.
 - [ ] Execute Go formatting, unit tests, race tests, and static analysis after implementation.
 
+
+
+### AgentMan-owned Go learning boundary (2027-01-02)
+
+- [x] Add a standalone Go module at `integrations/learning-go` with no unverified upstream dependency.
+- [x] Define server-owned tenant/principal/trace/idempotency context and require Go `context.Context` propagation for adapter calls.
+- [x] Define JSON-compatible experience and candidate proposal contracts; omit promotion from the adapter interface.
+- [x] Enforce bounded identity syntax, non-empty evidence, duplicate-evidence rejection, JSON payload validity, and a 64 KiB payload cap.
+- [x] Add Go unit tests for missing/unsafe context fields, canonical legacy company IDs, malformed payloads, payload size, evidence count, duplicate evidence, and promotion separation.
+- [ ] Verify the module with the repository's CI workflow and add Go tests/static analysis to CI after confirming toolchain policy.
+- [ ] Map this internal contract to the authoritative YNDRA source only after upstream repository, immutable revision, module path, and SPDX license are verified.
