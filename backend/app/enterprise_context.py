@@ -63,8 +63,12 @@ def hmac_compare(left: str, right: str) -> bool:
 
 
 def _validate_actor(actor_id: str) -> None:
-    if not isinstance(actor_id, str) or not actor_id.strip() or len(actor_id) > 256:
+    if not isinstance(actor_id, str) or not actor_id or len(actor_id) > 256:
         raise ContextValidationError("actor_id must contain 1 to 256 characters")
+    if actor_id != actor_id.strip():
+        raise ContextValidationError("actor_id must not have leading or trailing whitespace")
+    if any(ord(character) < 32 or 127 <= ord(character) <= 159 for character in actor_id):
+        raise ContextValidationError("actor_id must not contain control characters")
 
 
 def _validate_period(payload: dict[str, Any]) -> None:
