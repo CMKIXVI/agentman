@@ -461,3 +461,21 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [ ] Execute frontend contract tests, TypeScript typecheck and production build against this commit.
 - [ ] Add authenticated browser-level coverage for registration, run creation, ambiguous retry and event inspection; current unit tests cover input boundaries only.
 - [ ] Add live event polling/subscription only after defining backoff, cancellation and authorization refresh behavior.
+
+
+### Workflow studio request hardening follow-up (2027-01-02)
+
+- [x] Check the 64 KiB editor input limit before JSON parsing, avoiding unnecessary parse work on oversized pasted input.
+- [x] Validate run IDs before interpolating them into same-origin event routes.
+- [x] Validate event collection shape and cap the rendered snapshot at 200 object records.
+- [x] Clear stale run identifiers, event snapshots and retry keys whenever the workflow definition or run scope/input changes.
+- [x] Keep an ambiguous retry key stable only while the company and input intent remain unchanged.
+- [ ] Confirm the latest frontend CI run passes after the new studio changes.
+- [ ] Confirm backend Ruff is clean after the import-order and nested-context fixes below.
+
+### Backend CI lint recovery (2027-01-02)
+
+- [x] Inspect failed AgentMan CI run 53240722660 rather than treating the backend failure as an unexplained infrastructure issue.
+- [x] Move the experiment-comparison import group to the Ruff-required position in the backend composition root.
+- [x] Combine nested SQLite connection and pytest exception contexts in the append-only worker ledger tests.
+- [ ] Confirm a new backend Ruff run succeeds and proceeds to pytest; the corrective commits are pushed but their CI result is pending.
