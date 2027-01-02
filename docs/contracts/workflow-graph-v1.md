@@ -53,3 +53,19 @@ A successful HTTP response is not sufficient by itself: clients must verify the 
 shape and the invariant that a valid result has no errors, while an invalid result has
 at least one error. The web client treats malformed or oversized response payloads as
 a protocol failure and never marks the draft as validated.
+
+
+## Visual studio runtime integration
+
+The web studio uses a staged lifecycle: local draft, server validation, immutable
+registration, then a separately authorized run request. The studio does not treat a
+successful validation as registration or execution authority. The run request includes
+the company scope, an object-valued JSON input, and an idempotency key. If the browser
+cannot determine whether a request completed, it retains the same key while the user
+retries the unchanged input; editing the company or input starts a new intent.
+
+The studio exposes an explicit event refresh against the tenant/company-scoped run
+events endpoint. Event refresh is a snapshot operation, not a streaming subscription.
+The backend remains authoritative for capability admission, tenant membership,
+authorization and execution. A browser-generated idempotency key is not an authorization
+credential and does not replace backend principal binding.
