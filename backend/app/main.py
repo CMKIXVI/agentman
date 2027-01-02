@@ -81,17 +81,17 @@ from .execution_jobs import (
     JobLeaseError,
     JobNotFoundError,
 )
-from .experiment_comparison import (
-    ExperimentComparisonConflictError,
-    ExperimentComparisonNotFoundError,
-    ExperimentComparisonService,
-    ExperimentComparisonValidationError,
-)
 from .experience import (
     ExecutionExperienceService,
     ExperienceConflictError,
     ExperienceNotFoundError,
     ExperienceValidationError,
+)
+from .experiment_comparison import (
+    ExperimentComparisonConflictError,
+    ExperimentComparisonNotFoundError,
+    ExperimentComparisonService,
+    ExperimentComparisonValidationError,
 )
 from .learning import derive_experience_lessons
 from .lesson_governance import (
