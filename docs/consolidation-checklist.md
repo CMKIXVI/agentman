@@ -676,3 +676,13 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Replace the removed FastAPI shutdown event-handler API with an ASGI lifespan context that closes API-owned stores.
 - [x] Restore the missing OIDC configuration validator imported by the authentication regression suite, with a strict versioned schema and asymmetric-algorithm allowlist.
 - [ ] Confirm the new backend CI run completes pytest after collection; the earlier run exposed both missing-module and application-lifespan collection errors.
+
+
+### OIDC endpoint URL canonicalization (2027-01-03)
+
+- [x] Reject issuer URLs containing query strings, fragments, or user information so the configured issuer has one unambiguous identity.
+- [x] Reject JWKS URLs containing fragments or user information while retaining query parameters for provider routing.
+- [x] Validate malformed and out-of-range port syntax without raising from the configuration validator.
+- [x] Add dedicated tests for safe endpoints, unsafe URL components, query compatibility, unknown properties, duplicate algorithms, non-object input, and input immutability.
+- [ ] Run `pytest tests/test_authentication_config.py tests/test_authentication.py` and Ruff against the current branch head; no local backend environment is available in this run.
+- [ ] Confirm backend CI reaches pytest and passes on the updated migration branch.
