@@ -32,6 +32,12 @@ export default function WorkflowStudio() {
   const [notice, setNotice] = useState("Local draft only — nothing has been saved or executed.");
   const [validationBusy, setValidationBusy] = useState(false);
   const [serverValidated, setServerValidated] = useState(false);
+  const [registered, setRegistered] = useState(false);
+  const [busyAction, setBusyAction] = useState<"register" | "run" | null>(null);
+  const [companyId, setCompanyId] = useState("");
+  const [runInput, setRunInput] = useState("{}");
+  const [runId, setRunId] = useState("");
+  const [runEvents, setRunEvents] = useState<unknown[]>([]);
 
   const definition = useMemo(() => ({
     workflow_id: workflowId,
@@ -64,12 +70,14 @@ export default function WorkflowStudio() {
       return;
     }
     setServerValidated(false);
+    setRegistered(false);
     setNodes(current => [...current, createNode(type, nextNodeId.current++)]);
     setNotice("Draft changed. Validate the updated definition before registration.");
   }
 
   function updateNode(nodeId: string, patch: Partial<WorkflowNode>) {
     setServerValidated(false);
+    setRegistered(false);
     setNodes(current => current.map(node => node.nodeId === nodeId ? { ...node, ...patch } : node));
     setNotice("Draft changed. Validate the updated definition before registration.");
   }
@@ -83,6 +91,7 @@ export default function WorkflowStudio() {
       return next;
     });
     setServerValidated(false);
+    setRegistered(false);
     setNotice("Order changed. Validate the updated definition before registration.");
   }
 
@@ -92,6 +101,7 @@ export default function WorkflowStudio() {
       return;
     }
     setServerValidated(false);
+    setRegistered(false);
     setNodes(current => current.filter(node => node.nodeId !== nodeId));
     setNotice("Node removed from the local draft.");
   }
@@ -168,6 +178,62 @@ export default function WorkflowStudio() {
     }
   }
 
+
+  async function registerWorkflow() {
+    if (!serverValidated) { setNotice("Validate the current draft with the server before registering it."); return; }
+    setBusyAction("register");
+    try {
+      const response = await fetch("/api/workflows", {
+        method: "POST", headers: { "content-type": "application/json", accept: "application/json" },
+        credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(15_000),
+        body: JSON.stringify({ definition }),
+      });
+      const payload: unknown = await response.json().catch(() => null);
+      if (!response.ok) { setNotice(workflowValidationErrorDetail(payload) || `Registration failed (HTTP ${response.status}).`); return; }
+      setRegistered(true);
+      setNotice("Immutable workflow version registered. Execution remains a separate action.");
+    } catch { setNotice("Could not reach registration service. The draft remains available."); }
+    finally { setBusyAction(null); }
+  }
+
+  async function startRun() {
+    if (!registered) { setNotice("Register this immutable workflow version before starting a run."); return; }
+    if (!workflowIdPattern.test(companyId)) { setNotice("Enter a valid company ID before starting a tenant-scoped run."); return; }
+    let input: unknown;
+    try { input = JSON.parse(runInput); } catch { setNotice("Run input must be valid JSON."); return; }
+    if (!input || typeof input !== "object" || Array.isArray(input)) { setNotice("Run input must be a JSON object."); return; }
+    setBusyAction("run"); setRunEvents([]);
+    try {
+      const response = await fetch(`/api/workflows/${encodeURIComponent(workflowId)}/versions/${encodeURIComponent(version)}/runs`, {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json", "idempotency-key": crypto.randomUUID() },
+        credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(30_000),
+        body: JSON.stringify({ company_id: companyId, input }),
+      });
+      const payload: unknown = await response.json().catch(() => null);
+      if (!response.ok) { setNotice(workflowValidationErrorDetail(payload) || `Run creation failed (HTTP ${response.status}).`); return; }
+      if (!payload || typeof payload !== "object" || !("run_id" in payload) || typeof payload.run_id !== "string") {
+        setNotice("Runtime returned an unexpected run response; inspect run history before retrying."); return;
+      }
+      setRunId(payload.run_id);
+      setNotice(`Run ${payload.run_id} was accepted. Refresh events to inspect progress.`);
+    } catch { setNotice("Run request timed out or the runtime could not be reached. Check run history before retrying."); }
+    finally { setBusyAction(null); }
+  }
+
+  async function refreshRunEvents() {
+    if (!runId || !workflowIdPattern.test(companyId)) return;
+    try {
+      const response = await fetch(`/api/workflow-runs/${encodeURIComponent(runId)}/events?company_id=${encodeURIComponent(companyId)}&limit=200`, {
+        credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(12_000),
+      });
+      const payload: unknown = await response.json().catch(() => null);
+      if (!response.ok) { setNotice(workflowValidationErrorDetail(payload) || `Could not load run events (HTTP ${response.status}).`); return; }
+      if (!Array.isArray(payload)) { setNotice("Runtime returned an unexpected event collection."); return; }
+      setRunEvents(payload); setNotice(`Loaded ${payload.length} run event(s).`);
+    } catch { setNotice("Could not refresh run events; the last event snapshot is unchanged."); }
+  }
+
   async function copyDefinition() {
     const error = validateDraft();
     if (error) {
@@ -187,15 +253,15 @@ export default function WorkflowStudio() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
         <label style={{ display: "grid", gap: 5 }}>
           <span>Workflow name</span>
-          <input value={workflowName} maxLength={160} onChange={event => { setServerValidated(false); setWorkflowName(event.target.value); }} />
+          <input value={workflowName} maxLength={160} onChange={event => { setServerValidated(false); setRegistered(false); setWorkflowName(event.target.value); }} />
         </label>
         <label style={{ display: "grid", gap: 5 }}>
           <span>Workflow ID</span>
-          <input value={workflowId} maxLength={128} onChange={event => { setServerValidated(false); setWorkflowId(event.target.value); }} />
+          <input value={workflowId} maxLength={128} onChange={event => { setServerValidated(false); setRegistered(false); setWorkflowId(event.target.value); }} />
         </label>
         <label style={{ display: "grid", gap: 5 }}>
           <span>Immutable version</span>
-          <input value={version} onChange={event => { setServerValidated(false); setVersion(event.target.value); }} />
+          <input value={version} onChange={event => { setServerValidated(false); setRegistered(false); setVersion(event.target.value); }} />
         </label>
       </div>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
@@ -205,6 +271,7 @@ export default function WorkflowStudio() {
           {validationBusy ? "Validating…" : "Validate with server"}
         </button>
         <button className="secondary-action" type="button" onClick={copyDefinition}>Copy contract JSON</button>
+        <button className="primary-action" type="button" onClick={registerWorkflow} disabled={!serverValidated || busyAction !== null || registered}>{busyAction === "register" ? "Registering…" : registered ? "Registered" : "Register immutable version"}</button>
       </div>
       <p role="status" aria-live="polite">{serverValidated ? "✓ " : ""}{notice}</p>
       <div style={{ display: "grid", gap: 12 }}>
@@ -239,6 +306,18 @@ export default function WorkflowStudio() {
           </article>
         ))}
       </div>
+      <section aria-label="Workflow execution" style={{ border: "1px solid var(--border, #d1d5db)", borderRadius: 12, padding: 14, display: "grid", gap: 10 }}>
+        <h3>Run registered workflow</h3>
+        <p>Registration and execution are separate authenticated operations. Runs are scoped to the company supplied here.</p>
+        <label style={{ display: "grid", gap: 5 }}><span>Company ID</span><input value={companyId} maxLength={128} onChange={event => setCompanyId(event.target.value)} placeholder="company identifier" /></label>
+        <label style={{ display: "grid", gap: 5 }}><span>Run input (JSON object)</span><textarea value={runInput} rows={4} onChange={event => setRunInput(event.target.value)} /></label>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <button type="button" className="primary-action" disabled={!registered || busyAction !== null} onClick={startRun}>{busyAction === "run" ? "Starting…" : "Start run"}</button>
+          <button type="button" className="secondary-action" disabled={!runId} onClick={refreshRunEvents}>Refresh run events</button>
+        </div>
+        {runId && <p role="status">Run ID: <code>{runId}</code></p>}
+        {runEvents.length > 0 && <ol aria-label="Workflow run events">{runEvents.map((event, index) => <li key={index}><pre style={{ overflowX: "auto" }}>{JSON.stringify(event, null, 2)}</pre></li>)}</ol>}
+      </section>
       <div>
         <h3>Workflow definition preview</h3>
         <pre style={{ overflowX: "auto", padding: 14, borderRadius: 10, background: "var(--surface-muted, #f3f4f6)", fontSize: 12 }}>{JSON.stringify(definition, null, 2)}</pre>
