@@ -602,3 +602,5 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Keep schema vocabularies aligned with runtime assertion classes, evidence review states, relationship version pins, and event envelope fields.
 - [x] Add schema-load and payload-conformance regression tests, including unknown-field, confidence-bound, and evidence-status rejection cases.
 - [ ] Run enterprise-context schema tests and the full backend suite in GitHub Actions; the prior run failed collection because the entity schema was absent.
+
+- [x] Require relationship evidence to carry both relationship_id and relationship_version, and reject incomplete version pins in schema tests.
