@@ -73,6 +73,7 @@ export default function WorkflowStudio() {
     }
     setServerValidated(false);
     setRegistered(false);
+    setRunKey(""); setRunId(""); setRunEvents([]);
     setNodes(current => [...current, createNode(type, nextNodeId.current++)]);
     setNotice("Draft changed. Validate the updated definition before registration.");
   }
@@ -80,6 +81,7 @@ export default function WorkflowStudio() {
   function updateNode(nodeId: string, patch: Partial<WorkflowNode>) {
     setServerValidated(false);
     setRegistered(false);
+    setRunKey(""); setRunId(""); setRunEvents([]);
     setNodes(current => current.map(node => node.nodeId === nodeId ? { ...node, ...patch } : node));
     setNotice("Draft changed. Validate the updated definition before registration.");
   }
@@ -94,6 +96,7 @@ export default function WorkflowStudio() {
     });
     setServerValidated(false);
     setRegistered(false);
+    setRunKey(""); setRunId(""); setRunEvents([]);
     setNotice("Order changed. Validate the updated definition before registration.");
   }
 
@@ -104,6 +107,7 @@ export default function WorkflowStudio() {
     }
     setServerValidated(false);
     setRegistered(false);
+    setRunKey(""); setRunId(""); setRunEvents([]);
     setNodes(current => current.filter(node => node.nodeId !== nodeId));
     setNotice("Node removed from the local draft.");
   }
@@ -315,8 +319,8 @@ export default function WorkflowStudio() {
       <section aria-label="Workflow execution" style={{ border: "1px solid var(--border, #d1d5db)", borderRadius: 12, padding: 14, display: "grid", gap: 10 }}>
         <h3>Run registered workflow</h3>
         <p>Registration and execution are separate authenticated operations. Runs are scoped to the company supplied here.</p>
-        <label style={{ display: "grid", gap: 5 }}><span>Company ID</span><input value={companyId} maxLength={128} onChange={event => { setCompanyId(event.target.value); setRunKey(""); }} placeholder="company identifier" /></label>
-        <label style={{ display: "grid", gap: 5 }}><span>Run input (JSON object)</span><textarea value={runInput} rows={4} onChange={event => { setRunInput(event.target.value); setRunKey(""); }} /></label>
+        <label style={{ display: "grid", gap: 5 }}><span>Company ID</span><input value={companyId} maxLength={128} onChange={event => { setCompanyId(event.target.value); setRunKey(""); setRunId(""); setRunEvents([]); }} placeholder="company identifier" /></label>
+        <label style={{ display: "grid", gap: 5 }}><span>Run input (JSON object)</span><textarea value={runInput} rows={4} onChange={event => { setRunInput(event.target.value); setRunKey(""); setRunId(""); setRunEvents([]); }} /></label>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button type="button" className="primary-action" disabled={!registered || busyAction !== null} onClick={startRun}>{busyAction === "run" ? "Starting…" : "Start run"}</button>
           <button type="button" className="secondary-action" disabled={!runId} onClick={refreshRunEvents}>Refresh run events</button>
