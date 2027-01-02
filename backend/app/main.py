@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+from contextlib import asynccontextmanager
 import hashlib
 import hmac
 import json
@@ -654,6 +655,15 @@ def require_job_worker(authorization: str | None) -> None:
         )
 
 
+@asynccontextmanager
+async def _application_lifespan(app: FastAPI):
+    """Close API-owned stores using the supported ASGI lifespan contract."""
+    yield
+    close_stores = getattr(app.state, "close_stores", None)
+    if close_stores is not None:
+        close_stores()
+
+
 def create_app(database_path: str | None = None) -> FastAPI:
     app = FastAPI(
         title="AgentMan API",
@@ -662,6 +672,7 @@ def create_app(database_path: str | None = None) -> FastAPI:
             "Frontend-independent API for versioned agent manifests and "
             "deterministic evaluation of submitted agent outputs."
         ),
+        lifespan=_application_lifespan,
     )
     db_path = database_path or os.getenv(
         "AGENTMAN_DATABASE_PATH",
@@ -729,7 +740,6 @@ def create_app(database_path: str | None = None) -> FastAPI:
             store.close()
 
     app.state.close_stores = close_stores
-    app.add_event_handler("shutdown", close_stores)
 
     @app.get("/health")
     def health() -> dict[str, str]:
