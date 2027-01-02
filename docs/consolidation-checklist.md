@@ -447,3 +447,17 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 
 - [x] Add a focused runtime test module covering same-principal replay, cross-principal conflict, changed-input conflict, company/tenant key scoping, invalid subject rejection, idempotency-key length and oversized input.
 - [ ] Execute `pytest tests/test_workflow_runtime_idempotency.py` and `ruff check app tests` from `backend/`; source-level test definitions are not execution evidence.
+
+
+### Visual workflow studio runtime handoff (2027-01-02)
+
+- [x] Add an explicit registration action after server-side workflow validation; keep draft validation and immutable registration as separate states.
+- [x] Add a tenant/company-scoped run form with JSON-object input validation and a distinct execution action.
+- [x] Forward run creation through the authenticated same-origin workflow API and require the server-issued run identifier before showing a run reference.
+- [x] Add explicit event refresh through the existing company-scoped workflow run events proxy.
+- [x] Preserve the same idempotency key when a run request has an ambiguous network outcome; reset the intent key when company or input changes.
+- [x] Preserve generated `company:<slug>` identifiers in the frontend company-ID validation boundary.
+- [x] Add unit coverage for company identifier safety and JSON object run-input parsing.
+- [ ] Execute frontend contract tests, TypeScript typecheck and production build against this commit.
+- [ ] Add authenticated browser-level coverage for registration, run creation, ambiguous retry and event inspection; current unit tests cover input boundaries only.
+- [ ] Add live event polling/subscription only after defining backoff, cancellation and authorization refresh behavior.
