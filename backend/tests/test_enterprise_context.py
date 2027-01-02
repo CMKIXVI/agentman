@@ -403,7 +403,7 @@ def test_evidence_review_api_denies_missing_review_capability(tmp_path):
     assert response.status_code == 403
 
 
-@pytest.mark.parametrize("codepoint", [*range(0x00, 0x20), 0x7F, *range(0x80, 0xA0)])
+@pytest.mark.parametrize("codepoint", [*range(0x20), 0x7F, *range(0x80, 0xA0)])
 def test_actor_identifier_rejects_c0_del_and_c1_control_characters(codepoint):
     with pytest.raises(ContextValidationError, match="control characters"):
         _validate_actor(f"service{chr(codepoint)}worker")
