@@ -134,6 +134,19 @@ def test_evidence_source_hash_is_nullable_or_sha256():
     assert not VALIDATOR.is_valid(packet)
 
 
+def test_context_snapshot_requires_at_least_one_entity():
+    packet = valid_packet()
+    packet["entities"] = []
+    assert not VALIDATOR.is_valid(packet)
+
+
+def test_relationships_and_evidence_may_be_empty():
+    packet = valid_packet()
+    packet["relationships"] = []
+    packet["evidence"] = []
+    assert VALIDATOR.is_valid(packet)
+
+
 def test_entity_collection_limit_is_enforced():
     packet = valid_packet()
     packet["entities"] = [packet["entities"][0]] * 13
