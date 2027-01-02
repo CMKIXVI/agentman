@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import secrets
+import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -64,10 +65,21 @@ class MockOIDCProvider:
             raise MockOIDCError("client_id mismatch")
         if redirect_uri != self.redirect_uri:
             raise MockOIDCError("redirect URI mismatch")
-        if not all(isinstance(value, str) and value for value in (code_challenge, state, nonce)):
-            raise MockOIDCError("challenge, state and nonce are required")
+        if not isinstance(code_challenge, str) or len(code_challenge) != 43 or any(
+            character not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+            for character in code_challenge
+        ):
+            raise MockOIDCError("S256 code challenge must be an unpadded base64url SHA-256 digest")
+        for label, value in (("state", state), ("nonce", nonce)):
+            if not isinstance(value, str) or not value or len(value) > 512 or any(
+                ord(character) < 0x20 or ord(character) == 0x7F for character in value
+            ):
+                raise MockOIDCError(f"{label} is missing or invalid")
         code = secrets.token_urlsafe(24)
-        self._codes[code] = {"challenge": code_challenge, "nonce": nonce, "used": "false"}
+        self._codes[code] = {
+            "challenge": code_challenge, "nonce": nonce, "used": "false",
+            "expires_at": str(time.monotonic() + 60),
+        }
         return code
 
     @staticmethod
@@ -82,8 +94,17 @@ class MockOIDCProvider:
         if record is None or record["used"] == "true":
             raise MockOIDCError("invalid or already used authorization code")
         record["used"] = "true"
+        if time.monotonic() >= float(record["expires_at"]):
+            raise MockOIDCError("expired authorization code")
         if redirect_uri != self.redirect_uri:
             raise MockOIDCError("redirect URI mismatch")
+        if not isinstance(tenant_id, str) or not tenant_id or len(tenant_id) > 128:
+            raise MockOIDCError("tenant identifier is missing or invalid")
+        if not isinstance(code_verifier, str) or not 43 <= len(code_verifier) <= 128 or any(
+            character not in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
+            for character in code_verifier
+        ):
+            raise MockOIDCError("PKCE verifier is invalid")
         challenge = base64.urlsafe_b64encode(hashlib.sha256(code_verifier.encode()).digest()).rstrip(b"=").decode()
         if not secrets.compare_digest(challenge, record["challenge"]):
             raise MockOIDCError("PKCE verification failed")
