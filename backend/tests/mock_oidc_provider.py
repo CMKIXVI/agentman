@@ -24,7 +24,7 @@ class MockOIDCProvider:
         self.jwks_uri = f"{self.issuer}/.well-known/jwks.json"
         self._private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         self._codes: dict[str, dict[str, str]] = {}
-        self._refresh_tokens: set[str] = set()
+        self._refresh_tokens: dict[str, dict[str, str]] = {}
         self._revoked: set[str] = set()
 
     def _sign(self, claims: dict[str, Any]) -> str:
@@ -95,7 +95,7 @@ class MockOIDCProvider:
         id_token = self._sign({**common, "exp": int((now + timedelta(minutes=5)).timestamp()), "nonce": record["nonce"]})
         access_token = self._sign({**common, "exp": int((now + timedelta(minutes=5)).timestamp())})
         refresh_token = secrets.token_urlsafe(32)
-        self._refresh_tokens.add(refresh_token)
+        self._refresh_tokens[refresh_token] = {"tenant_id": tenant_id, "sub": "mock-user-1"}
         return {"id_token": id_token, "access_token": access_token, "refresh_token": refresh_token}
 
     def validate_id_token(self, token: str, *, client_id: str, expected_nonce: str) -> dict[str, Any]:
@@ -107,16 +107,24 @@ class MockOIDCProvider:
         return claims
 
     def refresh(self, token: str) -> dict[str, str]:
-        if token not in self._refresh_tokens or token in self._revoked:
+        claims = self._refresh_tokens.pop(token, None)
+        if claims is None or token in self._revoked:
             raise MockOIDCError("invalid, expired or revoked refresh token")
-        self._refresh_tokens.remove(token)
         self._revoked.add(token)
         replacement = secrets.token_urlsafe(32)
-        self._refresh_tokens.add(replacement)
-        return {"access_token": "mock-refreshed-access-token", "refresh_token": replacement}
+        self._refresh_tokens[replacement] = claims
+        now = datetime.now(UTC)
+        access_token = self._sign({
+            "iss": self.issuer,
+            "aud": self.audience,
+            "sub": claims["sub"],
+            "tenant_id": claims["tenant_id"],
+            "iat": int(now.timestamp()),
+            "exp": int((now + timedelta(minutes=5)).timestamp()),
+        })
+        return {"access_token": access_token, "refresh_token": replacement}
 
     def logout(self, token: str) -> None:
-        if token not in self._refresh_tokens:
+        if self._refresh_tokens.pop(token, None) is None:
             raise MockOIDCError("invalid refresh token")
-        self._refresh_tokens.remove(token)
         self._revoked.add(token)
