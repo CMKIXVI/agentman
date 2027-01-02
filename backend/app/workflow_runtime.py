@@ -145,8 +145,24 @@ class DurableWorkflowRuntime:
             """)
 
     def register_action(self, name: str, handler: Callable[[dict[str, Any], dict[str, Any]], dict[str, Any]]):
-        if not name or not callable(handler): raise ValueError("trusted action name and handler required")
-        if name in self.actions: raise ValueError(f"action already registered: {name}")
+        """Register a trusted handler under a pinned capability version key.
+
+        The key is internal and must match the same ``capability:<id>@<version>``
+        reference stored in immutable workflow artifacts. Model-provided module
+        paths or unversioned aliases are never accepted here.
+        """
+        if not isinstance(name, str) or not callable(handler):
+            raise ValueError("trusted action name and handler required")
+        match = re.fullmatch(
+            r"capability:[a-z0-9][a-z0-9._-]{2,127}@"
+            r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
+            r"(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?",
+            name,
+        )
+        if match is None:
+            raise ValueError("trusted action name must be a pinned capability:<id>@<version> reference")
+        if name in self.actions:
+            raise ValueError(f"action already registered: {name}")
         self.actions[name] = handler
 
     def _event(self, db, run, actor, event, node=None, payload=None):
