@@ -572,3 +572,14 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Preserve empty relationship and evidence collections because both are valid for an entity-only context packet.
 - [x] Add schema regression tests for the required entity and optional relationship/evidence collections.
 - [ ] Confirm the focused schema test and complete backend suite pass in GitHub Actions.
+
+
+### Context cardinality and OIDC refresh contract (2027-01-02)
+
+- [x] Require at least one entity in a cognitive context snapshot, matching the context assembly service's non-empty selection invariant.
+- [x] Preserve empty relationship and evidence arrays as valid when an entity-only context packet is assembled.
+- [x] Add regression cases for the entity minimum and optional relationship/evidence collections.
+- [x] Make the OIDC test provider issue a signed, tenant- and subject-bound access token after refresh instead of an opaque placeholder.
+- [x] Preserve refresh-token rotation and make logout revoke the active refresh token.
+- [x] Assert refreshed access-token issuer, audience, subject, and tenant claims in the integration test.
+- [ ] Execute focused schema and OIDC tests and the complete backend suite against the current branch head.
