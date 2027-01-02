@@ -70,3 +70,9 @@ renders at most 200 object records. Event refresh is a snapshot operation, not a
 The backend remains authoritative for capability admission, tenant membership,
 authorization and execution. A browser-generated idempotency key is not an authorization
 credential and does not replace backend principal binding.
+
+The browser event-page parser rejects sparse arrays, non-object records, pages larger
+than 200 records, and envelopes whose `count` does not equal the returned
+`items.length`. It produces a dense snapshot array and does not mutate the parsed
+source collection. This is defensive client validation; tenant and run authorization
+remain enforced by the backend event endpoint.
