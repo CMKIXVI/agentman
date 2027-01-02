@@ -667,3 +667,12 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Preserve `ValueError` for malformed pinned capability references and duplicate registrations.
 - [x] Add dedicated tests for accepted references, malformed versions, unsafe names, invalid argument types, non-callable handlers, and duplicate registration.
 - [ ] Confirm backend Ruff and the focused registration tests pass in GitHub Actions; the previous backend run failed on Ruff TRY004 before pytest started.
+
+
+### Backend CI recovery: registration types, lifespan, and OIDC schema (2027-01-02)
+
+- [x] Change invalid trusted-action argument types to raise `TypeError`, satisfying Ruff TRY004; preserve `ValueError` for malformed references.
+- [x] Add registration contract tests for accepted pins, malformed references, wrong argument types, non-callable handlers, and duplicate preservation.
+- [x] Replace the removed FastAPI shutdown event-handler API with an ASGI lifespan context that closes API-owned stores.
+- [x] Restore the missing OIDC configuration validator imported by the authentication regression suite, with a strict versioned schema and asymmetric-algorithm allowlist.
+- [ ] Confirm the new backend CI run completes pytest after collection; the earlier run exposed both missing-module and application-lifespan collection errors.
