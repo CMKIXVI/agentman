@@ -242,3 +242,95 @@ def test_expired_token_cannot_access_protected_api(tmp_path, monkeypatch, provid
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 401
+
+
+@pytest.mark.parametrize("challenge", ["", "short", "x" * 42, "x" * 44, "!" * 43])
+def test_mock_oidc_rejects_noncanonical_s256_challenges(provider, challenge):
+    with pytest.raises(MockOIDCError, match="S256"):
+        provider.authorize(
+            client_id=provider.client_id,
+            redirect_uri=provider.redirect_uri,
+            code_challenge=challenge,
+            state="state",
+            nonce="nonce",
+        )
+
+
+@pytest.mark.parametrize("field,value", [
+    ("state", ""), ("state", "x" * 513), ("state", "bad\\nstate"),
+    ("nonce", ""), ("nonce", "x" * 513), ("nonce", "bad\\x7fnonce"),
+])
+def test_mock_oidc_rejects_invalid_state_and_nonce(provider, field, value):
+    arguments = {
+        "client_id": provider.client_id,
+        "redirect_uri": provider.redirect_uri,
+        "code_challenge": "A" * 43,
+        "state": "state",
+        "nonce": "nonce",
+    }
+    arguments[field] = value
+    with pytest.raises(MockOIDCError, match=field):
+        provider.authorize(**arguments)
+
+
+@pytest.mark.parametrize("tenant_id", ["", "x" * 129, None])
+def test_mock_oidc_rejects_invalid_tenant_during_code_exchange(provider, tenant_id):
+    code, verifier, _, _ = begin_login(provider)
+    with pytest.raises(MockOIDCError, match="tenant"):
+        provider.exchange_code(
+            code=code,
+            redirect_uri=provider.redirect_uri,
+            code_verifier=verifier,
+            tenant_id=tenant_id,
+        )
+
+
+@pytest.mark.parametrize("verifier", ["", "short", "x" * 42, "x" * 129, "bad verifier with spaces"])
+def test_mock_oidc_rejects_invalid_pkce_verifiers(provider, verifier):
+    code, _, _, _ = begin_login(provider)
+    with pytest.raises(MockOIDCError, match="PKCE"):
+        provider.exchange_code(
+            code=code,
+            redirect_uri=provider.redirect_uri,
+            code_verifier=verifier,
+            tenant_id="tenant-alpha",
+        )
+
+
+def test_mock_oidc_authorization_code_expires_and_cannot_be_replayed(provider, monkeypatch):
+    import mock_oidc_provider
+
+    code, verifier, _, _ = begin_login(provider)
+    monkeypatch.setattr(mock_oidc_provider.time, "monotonic", lambda: 1_000_000.0)
+    with pytest.raises(MockOIDCError, match="expired"):
+        provider.exchange_code(
+            code=code,
+            redirect_uri=provider.redirect_uri,
+            code_verifier=verifier,
+            tenant_id="tenant-alpha",
+        )
+    with pytest.raises(MockOIDCError, match="already used"):
+        provider.exchange_code(
+            code=code,
+            redirect_uri=provider.redirect_uri,
+            code_verifier=verifier,
+            tenant_id="tenant-alpha",
+        )
+
+
+def test_mock_oidc_authorization_code_is_single_use_after_bad_redirect(provider):
+    code, verifier, _, _ = begin_login(provider)
+    with pytest.raises(MockOIDCError, match="redirect"):
+        provider.exchange_code(
+            code=code,
+            redirect_uri="https://attacker.test/callback",
+            code_verifier=verifier,
+            tenant_id="tenant-alpha",
+        )
+    with pytest.raises(MockOIDCError, match="already used"):
+        provider.exchange_code(
+            code=code,
+            redirect_uri=provider.redirect_uri,
+            code_verifier=verifier,
+            tenant_id="tenant-alpha",
+        )
