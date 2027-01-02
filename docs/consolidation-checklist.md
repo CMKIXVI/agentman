@@ -433,3 +433,11 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [ ] After access is restored, resume implementation with the highest-priority end-to-end gap: authenticated workflow registration, immutable version retrieval, run creation and event inspection from the visual editor.
 - [ ] Record actual CI run results for backend Ruff/pytest and frontend contract/typecheck/build checks; existing checklist entries explicitly distinguish source changes from executed verification.
 - [ ] Confirm the YNDRA source revision and license before implementing the Go boundary; keep learning proposals separate from evaluation and promotion authority.
+
+
+### Workflow run idempotency principal binding (2027-01-02)
+
+- [x] Include the authenticated workflow run subject in the canonical idempotency request fingerprint so a different subject cannot replay another subject's run under the same tenant/company key.
+- [x] Return a conflict message that identifies both changed request input and principal binding as idempotency mismatches without disclosing the prior run.
+- [ ] Add a focused regression proving same-subject identical replay remains stable and cross-subject reuse conflicts; execute it with the workflow runtime suite.
+- [ ] Run Ruff and the complete backend pytest suite; no local backend execution environment was available in this run.
