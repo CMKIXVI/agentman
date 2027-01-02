@@ -441,3 +441,9 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Return a conflict message that identifies both changed request input and principal binding as idempotency mismatches without disclosing the prior run.
 - [ ] Add a focused regression proving same-subject identical replay remains stable and cross-subject reuse conflicts; execute it with the workflow runtime suite.
 - [ ] Run Ruff and the complete backend pytest suite; no local backend execution environment was available in this run.
+
+
+### Workflow run idempotency regression suite (2027-01-02)
+
+- [x] Add a focused runtime test module covering same-principal replay, cross-principal conflict, changed-input conflict, company/tenant key scoping, invalid subject rejection, idempotency-key length and oversized input.
+- [ ] Execute `pytest tests/test_workflow_runtime_idempotency.py` and `ruff check app tests` from `backend/`; source-level test definitions are not execution evidence.
