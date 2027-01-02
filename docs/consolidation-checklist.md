@@ -652,3 +652,10 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Guard durable pending-job state membership with an explicit string type check so unhashable JSON values (arrays and objects) are rejected as invalid markers instead of raising `TypeError` during workflow execution.
 - [x] Expand regression inputs to cover booleans and nested objects in addition to arrays, null, numbers, and unknown strings.
 - [ ] Execute `pytest tests/test_workflow_pending_job_contract.py` and Ruff; source changes are not passing-test evidence.
+
+### Workflow capability job marker integration (2027-01-02)
+
+- [x] Reconcile the workflow runtime's exact three-field pending-job marker with the real capability dispatch adapter; remove the unrelated job-creation flag from the runtime marker.
+- [x] Centralize marker construction and validate the durable job UUID and lifecycle state before a workflow node can enter waiting.
+- [x] Add regression coverage for every durable job lifecycle state and malformed service data.
+- [ ] Run focused backend pytest and Ruff, then verify an API-level queued-job → waiting-run → terminal-job → resumed-run integration in CI.
