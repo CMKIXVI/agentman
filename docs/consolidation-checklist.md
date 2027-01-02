@@ -659,3 +659,11 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Centralize marker construction and validate the durable job UUID and lifecycle state before a workflow node can enter waiting.
 - [x] Add regression coverage for every durable job lifecycle state and malformed service data.
 - [ ] Run focused backend pytest and Ruff, then verify an API-level queued-job → waiting-run → terminal-job → resumed-run integration in CI.
+
+
+### Trusted workflow action registration types (2027-01-02)
+
+- [x] Distinguish invalid registration argument types from invalid capability-reference values: non-string names and non-callable handlers raise `TypeError`.
+- [x] Preserve `ValueError` for malformed pinned capability references and duplicate registrations.
+- [x] Add dedicated tests for accepted references, malformed versions, unsafe names, invalid argument types, non-callable handlers, and duplicate registration.
+- [ ] Confirm backend Ruff and the focused registration tests pass in GitHub Actions; the previous backend run failed on Ruff TRY004 before pytest started.
