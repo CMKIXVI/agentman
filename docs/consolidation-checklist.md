@@ -645,3 +645,10 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Reject arbitrary job identifiers, unknown state labels, and extra caller-controlled marker properties before a workflow is moved to waiting.
 - [x] Add focused tests for all eight durable job states, malformed IDs, invalid state types, and marker shape.
 - [ ] Run the focused pytest module, Ruff, and the full backend suite; source changes are not test-pass evidence.
+
+
+### Pending-job state type guard (2027-01-02)
+
+- [x] Guard durable pending-job state membership with an explicit string type check so unhashable JSON values (arrays and objects) are rejected as invalid markers instead of raising `TypeError` during workflow execution.
+- [x] Expand regression inputs to cover booleans and nested objects in addition to arrays, null, numbers, and unknown strings.
+- [ ] Execute `pytest tests/test_workflow_pending_job_contract.py` and Ruff; source changes are not passing-test evidence.
