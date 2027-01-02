@@ -36,6 +36,8 @@ test("run input enforces the editor byte limit", () => {
 
 test("run event collections are bounded and contain object records", () => {
   assert.deepEqual(parseWorkflowRunEvents([{ event_type: "run.created" }]), [{ event_type: "run.created" }]);
+  assert.deepEqual(parseWorkflowRunEvents({ items: [{ event_type: "run.created" }], count: 1 }), [{ event_type: "run.created" }]);
+  assert.equal(parseWorkflowRunEvents({ items: [{ event_type: "run.created" }], count: 2 }), null);
   assert.equal(parseWorkflowRunEvents(null), null);
   assert.equal(parseWorkflowRunEvents([null]), null);
   assert.equal(parseWorkflowRunEvents(["run.created"]), null);
