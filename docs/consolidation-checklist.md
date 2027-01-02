@@ -620,3 +620,12 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Inspect push CI run 53289430333: frontend contract tests, typecheck/build, and Go formatting/unit/race/vet passed; backend Ruff stopped before pytest.
 - [x] Apply Ruff's exact PIE808 correction to the C0 control-codepoint parametrization by using `range(0x20)`; retain the explicit DEL and C1 ranges.
 - [ ] Confirm a fresh CI run reports backend Ruff clean and proceeds to pytest; the prior backend pytest step was skipped after lint failure.
+
+
+### Workflow runtime identity and idempotency validation (2027-01-02)
+
+- [x] Validate tenant, company and subject identifiers before run persistence; reject empty, oversized, edge-whitespace and C0/DEL/C1 control-character identities while preserving printable Unicode and existing company namespace values.
+- [x] Restrict idempotency keys to 1–128 ASCII header-safe characters from the documented alphanumeric/dot/underscore/colon/hyphen vocabulary.
+- [x] Add parameterized regression coverage for 30 invalid scope identity combinations and 11 unsafe idempotency-key forms, plus the exact 128-character accepted boundary.
+- [ ] Execute the focused workflow runtime idempotency tests and Ruff; no test result is claimed from source changes alone.
+- [ ] Confirm backend pytest proceeds and passes on the latest PR head.
