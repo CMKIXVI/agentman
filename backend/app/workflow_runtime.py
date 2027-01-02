@@ -279,7 +279,8 @@ class DurableWorkflowRuntime:
                 return False
         except (ValueError, AttributeError):
             return False
-        return value.get("execution_state") in {
+        state = value.get("execution_state")
+        return isinstance(state, str) and state in {
             "queued", "leased", "running", "cancel_requested",
             "succeeded", "failed", "cancelled", "timed_out",
         }
