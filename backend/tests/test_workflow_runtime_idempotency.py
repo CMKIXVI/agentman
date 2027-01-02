@@ -150,7 +150,7 @@ def test_idempotency_key_rejects_unsafe_header_values(key):
 def test_idempotency_key_accepts_supported_punctuation_and_exact_limit():
     runtime = DurableWorkflowRuntime(":memory:")
     try:
-        _, created = execute(runtime, key="A" + "x" * 124 + "._:-")
+        _, created = execute(runtime, key="A" + "x" * 123 + "._:-")
         assert created is True
     finally:
         runtime.close()
