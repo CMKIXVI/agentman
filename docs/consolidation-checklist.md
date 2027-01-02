@@ -479,3 +479,14 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Move the experiment-comparison import group to the Ruff-required position in the backend composition root.
 - [x] Combine nested SQLite connection and pytest exception contexts in the append-only worker ledger tests.
 - [ ] Confirm a new backend Ruff run succeeds and proceeds to pytest; the corrective commits are pushed but their CI result is pending.
+
+
+### Workflow events response-shape correction (2027-01-02)
+
+- [x] Inspect the backend event route and align the studio parser with its actual `{items, count}` response envelope instead of assuming a bare array.
+- [x] Require the envelope count to match the returned item count when the envelope form is used.
+- [x] Preserve bounded array compatibility for test fixtures and older proxy consumers.
+- [x] Add regression cases for valid and inconsistent pagination envelopes.
+- [x] Run the focused Node test module against a local copy of the workflow run-input helper and test file: 6 tests passed.
+- [ ] Confirm the full frontend CI workflow (contract suite, typecheck and build) passes at the latest PR head.
+- [ ] Confirm backend Ruff and pytest pass after the lint corrections; CI is still running.
