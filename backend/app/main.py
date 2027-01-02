@@ -888,8 +888,7 @@ def create_app(database_path: str | None = None) -> FastAPI:
                             or result.get("version") != cv or not isinstance(result.get("output"), dict)):
                         raise WorkflowRunConflict("completed capability job result is invalid")
                     return result
-                return {"_agentman_pending_job": True, "execution_job_id": job["job_id"],
-                        "execution_state": job["state"], "created": created}
+                return app.state.workflow_runtime.pending_job_reference(job["job_id"], job["state"])
             app.state.workflow_runtime.register_action(action_name, dispatch)
 
     @app.post("/v1/workflows/{workflow_id}/versions/{version}/runs", status_code=status.HTTP_202_ACCEPTED)
