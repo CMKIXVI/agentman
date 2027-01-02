@@ -15,8 +15,22 @@ export function parseWorkflowRunInput(raw: string): WorkflowRunInputResult {
   } catch {
     return { ok: false, error: "Run input must be valid JSON." };
   }
+  if (new TextEncoder().encode(raw).byteLength > 64 * 1024) {
+    return { ok: false, error: "Run input exceeds the 64 KiB editor limit." };
+  }
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return { ok: false, error: "Run input must be a JSON object." };
   }
   return { ok: true, value: value as Record<string, unknown> };
+}
+
+export function parseWorkflowRunEvents(value: unknown): Record<string, unknown>[] | null {
+  if (!Array.isArray(value) || value.length > 200) return null;
+  if (value.some(event => !event || typeof event !== "object" || Array.isArray(event))) return null;
+  return value as Record<string, unknown>[];
+}
+
+export function isSafeWorkflowRunId(value: string): boolean {
+  return value.length >= 1 && value.length <= 256 &&
+    value !== "." && value !== ".." && !/[\/\\\u0000-\u001f]/.test(value);
 }
