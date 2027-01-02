@@ -629,3 +629,12 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Add parameterized regression coverage for 30 invalid scope identity combinations and 11 unsafe idempotency-key forms, plus the exact 128-character accepted boundary.
 - [ ] Execute the focused workflow runtime idempotency tests and Ruff; no test result is claimed from source changes alone.
 - [ ] Confirm backend pytest proceeds and passes on the latest PR head.
+
+
+### Trusted workflow handler registration (2027-01-02)
+
+- [x] Restrict runtime handler keys to the immutable capability reference form `capability:<id>@<semver>`; reject unversioned aliases, module-like paths, malformed identifiers, and non-callable handlers before registry mutation.
+- [x] Preserve supported semantic-version prerelease and build metadata in trusted handler keys.
+- [x] Add regression cases for malformed keys, path/control-character injection, invalid semantic versions, valid pinned versions, non-callable handlers, and duplicate registration.
+- [ ] Run the focused workflow runtime pytest module and Ruff; committed test cases are not passing-test evidence.
+- [ ] Verify the application composition root registers handlers only from reviewed server-side capability bindings; workflow definitions remain declarative and cannot provide import paths.
