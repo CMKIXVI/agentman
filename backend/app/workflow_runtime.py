@@ -266,9 +266,23 @@ class DurableWorkflowRuntime:
 
     @staticmethod
     def _is_pending_job(value: Any) -> bool:
-        return (isinstance(value, dict) and value.get("_agentman_pending_job") is True
-                and isinstance(value.get("execution_job_id"), str) and bool(value["execution_job_id"].strip())
-                and isinstance(value.get("execution_state"), str))
+        """Recognize only durable-job references emitted by the trusted API adapter."""
+        if not isinstance(value, dict) or value.get("_agentman_pending_job") is not True:
+            return False
+        if set(value) != {"_agentman_pending_job", "execution_job_id", "execution_state"}:
+            return False
+        job_id = value.get("execution_job_id")
+        if not isinstance(job_id, str):
+            return False
+        try:
+            if str(uuid.UUID(job_id)) != job_id:
+                return False
+        except (ValueError, AttributeError):
+            return False
+        return value.get("execution_state") in {
+            "queued", "leased", "running", "cancel_requested",
+            "succeeded", "failed", "cancelled", "timed_out",
+        }
 
     @staticmethod
     def _ordered_nodes(definition: dict[str, Any]) -> list[str]:
