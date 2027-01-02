@@ -93,7 +93,7 @@ Capability jobs fail closed unless the exact capability version is admitted and 
 2. Route privileged requests through Next.js server handlers or another trusted backend-for-frontend boundary. The workflow validation proxy forwards only the incoming bearer token to a fixed server-configured backend route. Never put OIDC client secrets, provider keys, database credentials or secret-broker credentials in client bundles.
 3. Treat response bodies as untrusted. Validate status codes and parse errors without rendering raw stack traces or secrets.
 4. Preserve immutable identifiers and version numbers returned by the API. Do not manufacture version IDs in the browser.
-5. Send a fresh idempotency key for a new execution intent and reuse it only when retrying that same intent.
+5. Send a fresh idempotency key for a new execution intent and reuse it only when retrying that same intent. Workflow run idempotency is scoped to tenant and company, and the canonical request fingerprint also binds the authenticated subject; another subject reusing the same key receives a conflict rather than the original run.
 6. Distinguish local drafts from persisted agent/workflow versions.
 7. Distinguish caller-submitted evaluation from server-recorded execution evidence.
 8. Do not display a run as successful until the server reports a terminal successful state.
