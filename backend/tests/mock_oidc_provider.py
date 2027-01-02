@@ -81,12 +81,12 @@ class MockOIDCProvider:
         record = self._codes.get(code)
         if record is None or record["used"] == "true":
             raise MockOIDCError("invalid or already used authorization code")
+        record["used"] = "true"
         if redirect_uri != self.redirect_uri:
             raise MockOIDCError("redirect URI mismatch")
         challenge = base64.urlsafe_b64encode(hashlib.sha256(code_verifier.encode()).digest()).rstrip(b"=").decode()
         if not secrets.compare_digest(challenge, record["challenge"]):
             raise MockOIDCError("PKCE verification failed")
-        record["used"] = "true"
         now = datetime.now(UTC)
         common = {
             "iss": self.issuer, "aud": self.audience, "sub": "mock-user-1",
