@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { parseWorkflowValidationResult, workflowValidationErrorDetail } from "../lib/workflows/validation";
+import { isSafeCompanyId, parseWorkflowRunInput } from "../lib/workflows/run-input";
 
 type NodeType = "trigger" | "tool";
 type WorkflowNode = {
@@ -37,6 +38,7 @@ export default function WorkflowStudio() {
   const [companyId, setCompanyId] = useState("");
   const [runInput, setRunInput] = useState("{}");
   const [runId, setRunId] = useState("");
+  const [runKey, setRunKey] = useState("");
   const [runEvents, setRunEvents] = useState<unknown[]>([]);
 
   const definition = useMemo(() => ({
@@ -198,15 +200,17 @@ export default function WorkflowStudio() {
 
   async function startRun() {
     if (!registered) { setNotice("Register this immutable workflow version before starting a run."); return; }
-    if (!workflowIdPattern.test(companyId)) { setNotice("Enter a valid company ID before starting a tenant-scoped run."); return; }
-    let input: unknown;
-    try { input = JSON.parse(runInput); } catch { setNotice("Run input must be valid JSON."); return; }
-    if (!input || typeof input !== "object" || Array.isArray(input)) { setNotice("Run input must be a JSON object."); return; }
+    if (!isSafeCompanyId(companyId)) { setNotice("Enter a valid company ID before starting a tenant-scoped run."); return; }
+    const parsed = parseWorkflowRunInput(runInput);
+    if (!parsed.ok) { setNotice(parsed.error); return; }
+    const input = parsed.value;
+    const idempotencyKey = runKey || crypto.randomUUID();
+    if (!runKey) setRunKey(idempotencyKey);
     setBusyAction("run"); setRunEvents([]);
     try {
       const response = await fetch(`/api/workflows/${encodeURIComponent(workflowId)}/versions/${encodeURIComponent(version)}/runs`, {
         method: "POST",
-        headers: { "content-type": "application/json", accept: "application/json", "idempotency-key": crypto.randomUUID() },
+        headers: { "content-type": "application/json", accept: "application/json", "idempotency-key": idempotencyKey },
         credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(30_000),
         body: JSON.stringify({ company_id: companyId, input }),
       });
@@ -216,13 +220,14 @@ export default function WorkflowStudio() {
         setNotice("Runtime returned an unexpected run response; inspect run history before retrying."); return;
       }
       setRunId(payload.run_id);
+      setRunKey("");
       setNotice(`Run ${payload.run_id} was accepted. Refresh events to inspect progress.`);
     } catch { setNotice("Run request timed out or the runtime could not be reached. Check run history before retrying."); }
     finally { setBusyAction(null); }
   }
 
   async function refreshRunEvents() {
-    if (!runId || !workflowIdPattern.test(companyId)) return;
+    if (!runId || !isSafeCompanyId(companyId)) return;
     try {
       const response = await fetch(`/api/workflow-runs/${encodeURIComponent(runId)}/events?company_id=${encodeURIComponent(companyId)}&limit=200`, {
         credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(12_000),
@@ -309,8 +314,8 @@ export default function WorkflowStudio() {
       <section aria-label="Workflow execution" style={{ border: "1px solid var(--border, #d1d5db)", borderRadius: 12, padding: 14, display: "grid", gap: 10 }}>
         <h3>Run registered workflow</h3>
         <p>Registration and execution are separate authenticated operations. Runs are scoped to the company supplied here.</p>
-        <label style={{ display: "grid", gap: 5 }}><span>Company ID</span><input value={companyId} maxLength={128} onChange={event => setCompanyId(event.target.value)} placeholder="company identifier" /></label>
-        <label style={{ display: "grid", gap: 5 }}><span>Run input (JSON object)</span><textarea value={runInput} rows={4} onChange={event => setRunInput(event.target.value)} /></label>
+        <label style={{ display: "grid", gap: 5 }}><span>Company ID</span><input value={companyId} maxLength={128} onChange={event => { setCompanyId(event.target.value); setRunKey(""); }} placeholder="company identifier" /></label>
+        <label style={{ display: "grid", gap: 5 }}><span>Run input (JSON object)</span><textarea value={runInput} rows={4} onChange={event => { setRunInput(event.target.value); setRunKey(""); }} /></label>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button type="button" className="primary-action" disabled={!registered || busyAction !== null} onClick={startRun}>{busyAction === "run" ? "Starting…" : "Start run"}</button>
           <button type="button" className="secondary-action" disabled={!runId} onClick={refreshRunEvents}>Refresh run events</button>
