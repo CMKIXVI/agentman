@@ -515,3 +515,17 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Cover sparse first/middle slots, primitive and array records, empty pages, the 200-record boundary, malformed pagination counts, and valid opaque run identifiers.
 - [x] Cover company identifier lower/upper bounds, URL delimiters, Unicode lookalikes, nested JSON input, trailing tokens, and the inclusive 64 KiB UTF-8 boundary.
 - [ ] Execute the focused Node contract suite, frontend typecheck, and production build against this exact branch head; source changes alone are not passing-test evidence.
+
+
+
+### YNDRA Go boundary and provenance gate (2027-01-02)
+
+- [x] Define an AgentMan-owned Go adapter boundary for experience recording and candidate proposals without assuming an unverified upstream package API.
+- [x] Specify server-owned tenant/principal context, deadlines, cancellation, payload bounds, idempotency, and stable error mapping.
+- [x] Keep candidate generation separate from evaluation, promotion authority, and immutable capability publication.
+- [x] Require an exact upstream repository, immutable revision, module path, SPDX license, and source-integrity record before importing YNDRA.
+- [ ] Identify and verify the authoritative YNDRA source repository/revision and license; public search did not establish a matching upstream Go project.
+- [ ] Inspect the existing AgentMan Go module layout and implement the adapter against verified package contracts.
+- [ ] Add fake-adapter contract tests and upstream conformance tests after provenance is pinned.
+- [ ] Execute Go formatting, unit tests, race tests, and static analysis after implementation.
+
