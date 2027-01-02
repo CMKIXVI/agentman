@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { parseWorkflowValidationResult, workflowValidationErrorDetail } from "../lib/workflows/validation";
-import { isSafeCompanyId, parseWorkflowRunInput } from "../lib/workflows/run-input";
+import { isSafeCompanyId, isSafeWorkflowRunId, parseWorkflowRunEvents, parseWorkflowRunInput } from "../lib/workflows/run-input";
 
 type NodeType = "trigger" | "tool";
 type WorkflowNode = {
@@ -216,7 +216,7 @@ export default function WorkflowStudio() {
       });
       const payload: unknown = await response.json().catch(() => null);
       if (!response.ok) { setNotice(workflowValidationErrorDetail(payload) || `Run creation failed (HTTP ${response.status}).`); return; }
-      if (!payload || typeof payload !== "object" || !("run_id" in payload) || typeof payload.run_id !== "string") {
+      if (!payload || typeof payload !== "object" || !("run_id" in payload) || typeof payload.run_id !== "string" || !isSafeWorkflowRunId(payload.run_id)) {
         setNotice("Runtime returned an unexpected run response; inspect run history before retrying."); return;
       }
       setRunId(payload.run_id);
@@ -234,8 +234,9 @@ export default function WorkflowStudio() {
       });
       const payload: unknown = await response.json().catch(() => null);
       if (!response.ok) { setNotice(workflowValidationErrorDetail(payload) || `Could not load run events (HTTP ${response.status}).`); return; }
-      if (!Array.isArray(payload)) { setNotice("Runtime returned an unexpected event collection."); return; }
-      setRunEvents(payload); setNotice(`Loaded ${payload.length} run event(s).`);
+      const events = parseWorkflowRunEvents(payload);
+      if (!events) { setNotice("Runtime returned an invalid or oversized event collection."); return; }
+      setRunEvents(events); setNotice(`Loaded ${events.length} run event(s).`);
     } catch { setNotice("Could not refresh run events; the last event snapshot is unchanged."); }
   }
 
