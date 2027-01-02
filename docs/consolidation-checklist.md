@@ -593,3 +593,12 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Expire mock authorization codes after 60 seconds and consume them on every exchange attempt, including expiry, redirect, and PKCE failures.
 - [x] Add regression cases for malformed challenges, state, nonce, verifier, tenant, expired codes, and replay after rejected exchanges.
 - [ ] Execute the focused OIDC integration module and full backend suite in CI; source commits alone do not establish passing tests.
+
+
+### Enterprise context schema dependency closure (2027-01-02)
+
+- [x] Restore the entity schema loaded during EnterpriseContextService initialization.
+- [x] Restore relationship, evidence, and append-only event schemas required by the same service.
+- [x] Keep schema vocabularies aligned with runtime assertion classes, evidence review states, relationship version pins, and event envelope fields.
+- [x] Add schema-load and payload-conformance regression tests, including unknown-field, confidence-bound, and evidence-status rejection cases.
+- [ ] Run enterprise-context schema tests and the full backend suite in GitHub Actions; the prior run failed collection because the entity schema was absent.
