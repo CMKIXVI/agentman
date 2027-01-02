@@ -33,8 +33,16 @@ export function parseWorkflowRunEvents(value: unknown): Record<string, unknown>[
       ? value.items
       : null;
   if (!items || items.length > 200) return null;
-  if (items.some(event => !event || typeof event !== "object" || Array.isArray(event))) return null;
-  return items as Record<string, unknown>[];
+
+  // Array#some skips holes. A sparse page is malformed input just like an
+  // explicit null record, so inspect every index before exposing the page.
+  const events: Record<string, unknown>[] = [];
+  for (let index = 0; index < items.length; index += 1) {
+    const event: unknown = items[index];
+    if (!event || typeof event !== "object" || Array.isArray(event)) return null;
+    events.push(event as Record<string, unknown>);
+  }
+  return events;
 }
 
 export function isSafeWorkflowRunId(value: string): boolean {
