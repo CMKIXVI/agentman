@@ -1,0 +1,122 @@
+from datetime import UTC, datetime
+
+import pytest
+
+from app.workflow_artifact_registry import WorkflowArtifact
+from app.workflow_runtime import DurableWorkflowRuntime, WorkflowRunConflict
+
+
+def artifact():
+    definition = {
+        "workflow_id": "idempotency-check",
+        "version": "1.0.0",
+        "name": "Idempotency check",
+        "entry_node_id": "start",
+        "nodes": [{"node_id": "start", "type": "trigger", "name": "Start"}],
+        "edges": [],
+    }
+    return WorkflowArtifact(
+        tenant_id="tenant-a",
+        workflow_id="idempotency-check",
+        version="1.0.0",
+        content_hash="a" * 64,
+        definition=definition,
+        dependency_pins=[],
+        created_by="subject-a",
+        created_at=datetime.now(UTC).isoformat(),
+    )
+
+
+def execute(runtime, *, tenant="tenant-a", company="company-a", subject="subject-a",
+            key="intent-1", trigger_input=None):
+    return runtime.execute(
+        artifact(), tenant, company, subject, key,
+        {"request": "run"} if trigger_input is None else trigger_input, {},
+    )
+
+
+def test_same_principal_replay_returns_original_run():
+    runtime = DurableWorkflowRuntime(":memory:")
+    try:
+        first, created = execute(runtime)
+        replay, replay_created = execute(runtime)
+        assert created is True
+        assert replay_created is False
+        assert replay["run_id"] == first["run_id"]
+        assert replay["subject_id"] == "subject-a"
+    finally:
+        runtime.close()
+
+
+def test_cross_principal_reuse_of_same_key_conflicts():
+    runtime = DurableWorkflowRuntime(":memory:")
+    try:
+        execute(runtime)
+        with pytest.raises(WorkflowRunConflict, match="principal"):
+            execute(runtime, subject="subject-b")
+    finally:
+        runtime.close()
+
+
+def test_same_principal_reuse_with_different_input_conflicts():
+    runtime = DurableWorkflowRuntime(":memory:")
+    try:
+        execute(runtime)
+        with pytest.raises(WorkflowRunConflict, match="different input"):
+            execute(runtime, trigger_input={"request": "different"})
+    finally:
+        runtime.close()
+
+
+def test_same_key_is_scoped_to_company():
+    runtime = DurableWorkflowRuntime(":memory:")
+    try:
+        first, created_first = execute(runtime)
+        second, created_second = execute(runtime, company="company-b")
+        assert created_first is True
+        assert created_second is True
+        assert first["run_id"] != second["run_id"]
+    finally:
+        runtime.close()
+
+
+def test_same_key_is_scoped_to_tenant():
+    runtime = DurableWorkflowRuntime(":memory:")
+    try:
+        first, created_first = execute(runtime)
+        second, created_second = execute(runtime, tenant="tenant-b")
+        assert created_first is True
+        assert created_second is True
+        assert first["run_id"] != second["run_id"]
+    finally:
+        runtime.close()
+
+
+@pytest.mark.parametrize("subject", ["", " ", None, 7])
+def test_invalid_subject_is_rejected_before_persistence(subject):
+    runtime = DurableWorkflowRuntime(":memory:")
+    try:
+        with pytest.raises(ValueError, match="subject"):
+            execute(runtime, subject=subject)
+        assert runtime.list("tenant-a", "company-a") == []
+    finally:
+        runtime.close()
+
+
+def test_idempotency_key_limit_is_enforced():
+    runtime = DurableWorkflowRuntime(":memory:")
+    try:
+        with pytest.raises(ValueError, match="idempotency"):
+            execute(runtime, key="x" * 129)
+    finally:
+        runtime.close()
+
+
+def test_oversized_trigger_input_is_rejected_before_run_creation():
+    runtime = DurableWorkflowRuntime(":memory:")
+    try:
+        with pytest.raises(ValueError, match="oversized"):
+            execute(runtime, trigger_input={"payload": "x" * 262_145})
+        assert runtime.list("tenant-a", "company-a") == []
+    finally:
+        runtime.close()
