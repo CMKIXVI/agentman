@@ -2,11 +2,13 @@
 
 ## Product intent
 
-AgentMan is the unified conversational workspace and platform for creating, testing, operating, and improving AI agents and intelligent business applications.
+AgentMan is the unified conversational workspace and platform for creating, testing, operating, and improving AI agents and intelligent business applications. AgentMan is the only product and user-facing brand.
 
-## Product identity
+## Consolidation status
 
-AgentMan is the only product and user-facing brand. All source material is consolidated into the AgentMan codebase. Internal source provenance may be retained in engineering records where needed for licensing, attribution, and maintenance, but prior product identities must not appear in the AgentMan interface or product positioning.
+The migration branch now contains a first pass of the Python/FastAPI backend foundations: identity and authorization, tenant registry, agent registry and validation, execution jobs and worker, evaluation and candidate controls, enterprise context and learning, capability/workflow services, provider adapter, schemas, examples, and an initial set of backend tests.
+
+This is not yet a complete or verified migration. Remaining work includes full source/dependency inventory, all test and schema coverage, import closure, frontend/backend integration, CI, runtime validation, security review, and operational documentation. Do not infer production readiness from source presence.
 
 ## Platform responsibilities
 
@@ -19,15 +21,6 @@ AgentMan owns:
 - Evaluation profiles, runs, and evidence
 - Experience, memory, learning, and governed evolution
 - Audit history, observability, and application UI
-
-## Consolidation approach
-
-Use the uploaded source archives as the implementation basis:
-- Reuse the existing Python backend foundations for identity, authorization, agent registry, execution, evaluation, enterprise context, and audit.
-- Reuse the existing TypeScript application modules for conversational intent handling, dynamic UI, model routing, tool discovery, and run timelines.
-- Reuse the existing Go capability modules for capability contracts, registry, experience, memory, learning, fitness, and evolution.
-
-These are source-code areas, not separate products or runtime authorities. Consolidate them behind AgentMan contracts and avoid duplicate registries, databases, permission systems, or execution authorities.
 
 ## First vertical slice
 
@@ -42,9 +35,9 @@ These are source-code areas, not separate products or runtime authorities. Conso
 
 ## UI milestones
 
-- [x] Claude-inspired conversational shell
-- [x] Workspace navigation for agents, workflows, capabilities, runs, and knowledge
-- [x] Local draft interaction to validate the UI flow
+- [x] Conversational workspace shell and navigation
+- [x] Initial backend source foundation migrated
+- [ ] Complete backend dependency and test migration
 - [ ] Authenticated backend-for-frontend
 - [ ] Live agent registry and version details
 - [ ] Agent design endpoint and structured manifest review

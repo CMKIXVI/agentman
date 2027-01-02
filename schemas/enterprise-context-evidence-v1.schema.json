@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentman.dev/schemas/enterprise-context-evidence-v1.schema.json",
+  "title": "AgentMan Enterprise Context Evidence v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "evidence_id",
+    "entity_id",
+    "entity_version",
+    "source_kind",
+    "source_ref",
+    "observed_at",
+    "confidence",
+    "validation_status"
+  ],
+  "properties": {
+    "evidence_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "entity_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "entity_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "relationship_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "relationship_version": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "source_kind": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "source_ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "source_hash": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "validation_status": {
+      "enum": [
+        "unverified",
+        "validated",
+        "rejected"
+      ]
+    },
+    "metadata": {
+      "type": "object",
+      "maxProperties": 128
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "relationship_id"
+        ],
+        "properties": {
+          "relationship_id": {
+            "type": "string"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "relationship_version"
+        ],
+        "properties": {
+          "relationship_version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "relationship_version"
+        ],
+        "properties": {
+          "relationship_version": {
+            "type": "integer"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "relationship_id"
+        ],
+        "properties": {
+          "relationship_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  ]
+}
