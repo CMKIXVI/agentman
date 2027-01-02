@@ -88,3 +88,25 @@ def test_evidence_schema_rejects_self_asserted_unknown_status():
         "validation_status": "approved",
     }
     assert not instance.is_valid(payload)
+
+
+@pytest.mark.parametrize(
+    ("relationship_id", "relationship_version"),
+    [("rel.alpha", None), (None, 1), ("rel.alpha", 1)],
+)
+def test_evidence_relationship_reference_requires_a_complete_version_pin(
+    relationship_id, relationship_version
+):
+    schema = json.loads((ROOT / "schemas" / SCHEMAS["evidence"]).read_text(encoding="utf-8"))
+    instance = Draft202012Validator(schema, format_checker=FormatChecker())
+    payload = {
+        "evidence_id": "evidence.alpha", "entity_id": "app.alpha", "entity_version": 1,
+        "source_kind": "database_metadata", "source_ref": "postgres://catalog/public/applications",
+        "observed_at": "2027-01-02T00:00:00Z", "confidence": 1.0,
+        "validation_status": "unverified",
+    }
+    if relationship_id is not None:
+        payload["relationship_id"] = relationship_id
+    if relationship_version is not None:
+        payload["relationship_version"] = relationship_version
+    assert instance.is_valid(payload) is (relationship_id is None and relationship_version is None or relationship_id is not None and relationship_version is not None)
