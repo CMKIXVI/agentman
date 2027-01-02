@@ -151,8 +151,10 @@ class DurableWorkflowRuntime:
         reference stored in immutable workflow artifacts. Model-provided module
         paths or unversioned aliases are never accepted here.
         """
-        if not isinstance(name, str) or not callable(handler):
-            raise ValueError("trusted action name and handler required")
+        if not isinstance(name, str):
+            raise TypeError("trusted action name must be a string")
+        if not callable(handler):
+            raise TypeError("trusted action handler must be callable")
         match = re.fullmatch(
             r"capability:[a-z0-9][a-z0-9._-]{2,127}@"
             r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
