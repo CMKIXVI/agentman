@@ -51,3 +51,23 @@ test("runtime run identifiers cannot escape the same-origin route", () => {
   assert.equal(isSafeWorkflowRunId("run/other"), false);
   assert.equal(isSafeWorkflowRunId("x".repeat(257)), false);
 });
+
+test("company identifier validation rejects empty, uppercase and whitespace forms", () => {
+  for (const value of ["", "Company:ops", " company:ops", "company:ops ", "company:ops\t"]) {
+    assert.equal(isSafeCompanyId(value), false);
+  }
+});
+
+test("run input byte accounting uses UTF-8 rather than JavaScript character count", () => {
+  const multibyte = JSON.stringify({ value: "界".repeat(22 * 1024) });
+  assert.equal(multibyte.length < 64 * 1024, true);
+  assert.equal(new TextEncoder().encode(multibyte).byteLength > 64 * 1024, true);
+  const result = parseWorkflowRunInput(multibyte);
+  assert.equal(result.ok, false);
+});
+
+test("event parser accepts an empty page and rejects malformed envelope members", () => {
+  assert.deepEqual(parseWorkflowRunEvents({ items: [], count: 0 }), []);
+  assert.equal(parseWorkflowRunEvents({ items: [null], count: 1 }), null);
+  assert.equal(parseWorkflowRunEvents({ items: [], count: "0" }), null);
+});
