@@ -265,6 +265,18 @@ class DurableWorkflowRuntime:
         return self.get(run["run_id"], tenant_id, company_id), True
 
     @staticmethod
+    def pending_job_reference(job_id: str, state: str) -> dict[str, Any]:
+        """Build the exact internal marker used to suspend a workflow node."""
+        value = {
+            "_agentman_pending_job": True,
+            "execution_job_id": job_id,
+            "execution_state": state,
+        }
+        if not DurableWorkflowRuntime._is_pending_job(value):
+            raise ValueError("invalid durable execution job reference")
+        return value
+
+    @staticmethod
     def _is_pending_job(value: Any) -> bool:
         """Recognize only durable-job references emitted by the trusted API adapter."""
         if not isinstance(value, dict) or value.get("_agentman_pending_job") is not True:
