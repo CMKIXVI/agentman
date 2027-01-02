@@ -499,3 +499,10 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Cover empty event pages and malformed pagination envelope members.
 - [x] Re-run the focused local Node suite after expansion: 9 tests passed.
 - [ ] Confirm GitHub Actions at the final branch head, including backend Ruff/pytest and frontend contract/typecheck/build.
+
+
+### Backend import-order final correction (2027-01-02)
+
+- [x] Inspect the subsequent Ruff output from run 53240878907; the first import move still left experiment-comparison ahead of experience.
+- [x] Place experiment-comparison after experience, matching the Ruff-suggested module order.
+- [ ] Verify the new CI run after commit 5453b71f reports Ruff clean and proceeds to pytest.
