@@ -120,3 +120,37 @@ def test_oversized_trigger_input_is_rejected_before_run_creation():
         assert runtime.list("tenant-a", "company-a") == []
     finally:
         runtime.close()
+
+
+@pytest.mark.parametrize("field", ["tenant", "company", "subject"])
+@pytest.mark.parametrize("value", ["", " ", " leading", "trailing ", "line\nfeed", "tab\tvalue", "nul\x00value", "del\x7fvalue", "c1\x85value", "x" * 257])
+def test_scope_identity_rejects_noncanonical_values(field, value):
+    runtime = DurableWorkflowRuntime(":memory:")
+    try:
+        kwargs = {"tenant": "tenant-a", "company": "company-a", "subject": "subject-a"}
+        kwargs[field] = value
+        with pytest.raises(ValueError, match=field):
+            execute(runtime, **kwargs)
+        assert runtime.list("tenant-a", "company-a") == []
+    finally:
+        runtime.close()
+
+
+@pytest.mark.parametrize("key", ["", " ", " leading", "trailing ", "has space", "line\nfeed", "tab\tvalue", "slash/value", "back\\slash", "é", "x" * 129])
+def test_idempotency_key_rejects_unsafe_header_values(key):
+    runtime = DurableWorkflowRuntime(":memory:")
+    try:
+        with pytest.raises(ValueError, match="idempotency key"):
+            execute(runtime, key=key)
+        assert runtime.list("tenant-a", "company-a") == []
+    finally:
+        runtime.close()
+
+
+def test_idempotency_key_accepts_supported_punctuation_and_exact_limit():
+    runtime = DurableWorkflowRuntime(":memory:")
+    try:
+        _, created = execute(runtime, key="A" + "x" * 124 + "._:-")
+        assert created is True
+    finally:
+        runtime.close()
