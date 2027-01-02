@@ -506,3 +506,12 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Inspect the subsequent Ruff output from run 53240878907; the first import move still left experiment-comparison ahead of experience.
 - [x] Place experiment-comparison after experience, matching the Ruff-suggested module order.
 - [ ] Verify the new CI run after commit 5453b71f reports Ruff clean and proceeds to pytest.
+
+
+### Workflow event page parser hardening (2027-01-02)
+
+- [x] Reject sparse JavaScript event arrays; indexed validation now rejects missing slots rather than allowing `Array#some` to skip them.
+- [x] Return a fresh dense event collection while preserving each validated event record.
+- [x] Cover sparse first/middle slots, primitive and array records, empty pages, the 200-record boundary, malformed pagination counts, and valid opaque run identifiers.
+- [x] Cover company identifier lower/upper bounds, URL delimiters, Unicode lookalikes, nested JSON input, trailing tokens, and the inclusive 64 KiB UTF-8 boundary.
+- [ ] Execute the focused Node contract suite, frontend typecheck, and production build against this exact branch head; source changes alone are not passing-test evidence.
