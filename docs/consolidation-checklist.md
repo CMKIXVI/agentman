@@ -583,3 +583,13 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Preserve refresh-token rotation and make logout revoke the active refresh token.
 - [x] Assert refreshed access-token issuer, audience, subject, and tenant claims in the integration test.
 - [ ] Execute focused schema and OIDC tests and the complete backend suite against the current branch head.
+
+
+### OIDC test-issuer protocol boundary hardening (2027-01-02)
+
+- [x] Require S256 challenges to be exactly 43 unpadded base64url characters.
+- [x] Bound state and nonce values and reject control characters in the deterministic test issuer.
+- [x] Validate PKCE verifier syntax/length and tenant identifier bounds before token issuance.
+- [x] Expire mock authorization codes after 60 seconds and consume them on every exchange attempt, including expiry, redirect, and PKCE failures.
+- [x] Add regression cases for malformed challenges, state, nonce, verifier, tenant, expired codes, and replay after rejected exchanges.
+- [ ] Execute the focused OIDC integration module and full backend suite in CI; source commits alone do not establish passing tests.
