@@ -67,12 +67,6 @@ from .evaluation import (
     EvaluationRunNotFoundError,
     EvaluationService,
 )
-from .experiment_comparison import (
-    ExperimentComparisonConflictError,
-    ExperimentComparisonNotFoundError,
-    ExperimentComparisonService,
-    ExperimentComparisonValidationError,
-)
 from .execution import (
     DeterministicFakeProvider,
     ExecutionConflictError,
@@ -86,6 +80,12 @@ from .execution_jobs import (
     JobConflictError,
     JobLeaseError,
     JobNotFoundError,
+)
+from .experiment_comparison import (
+    ExperimentComparisonConflictError,
+    ExperimentComparisonNotFoundError,
+    ExperimentComparisonService,
+    ExperimentComparisonValidationError,
 )
 from .experience import (
     ExecutionExperienceService,
