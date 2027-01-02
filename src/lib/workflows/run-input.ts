@@ -9,14 +9,14 @@ export function isSafeCompanyId(value: string): boolean {
 }
 
 export function parseWorkflowRunInput(raw: string): WorkflowRunInputResult {
+  if (new TextEncoder().encode(raw).byteLength > 64 * 1024) {
+    return { ok: false, error: "Run input exceeds the 64 KiB editor limit." };
+  }
   let value: unknown;
   try {
     value = JSON.parse(raw);
   } catch {
     return { ok: false, error: "Run input must be valid JSON." };
-  }
-  if (new TextEncoder().encode(raw).byteLength > 64 * 1024) {
-    return { ok: false, error: "Run input exceeds the 64 KiB editor limit." };
   }
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return { ok: false, error: "Run input must be a JSON object." };
