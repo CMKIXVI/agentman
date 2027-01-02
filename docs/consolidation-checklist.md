@@ -564,3 +564,11 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Consume mock authorization codes before validating PKCE so a failed exchange cannot be retried with a guessed verifier.
 - [ ] Execute the focused schema and OIDC tests, then the complete backend pytest suite; the fixes are committed but not yet CI-verified.
 - [ ] Confirm backend lint and frontend/Go jobs at the new branch head; run 53259305571 had Ruff, frontend, and Go jobs passing while backend pytest collection failed.
+
+
+### Cognitive context snapshot minimum cardinality (2027-01-02)
+
+- [x] Require at least one entity in a published cognitive context snapshot, matching `ContextAssemblyService.assemble`, which rejects an empty selected entity set.
+- [x] Preserve empty relationship and evidence collections because both are valid for an entity-only context packet.
+- [x] Add schema regression tests for the required entity and optional relationship/evidence collections.
+- [ ] Confirm the focused schema test and complete backend suite pass in GitHub Actions.
