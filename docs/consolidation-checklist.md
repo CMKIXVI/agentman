@@ -70,8 +70,8 @@ Status is intentionally conservative: checked items are limited to foundations d
 - [x] Add a CI workflow foundation to the migration branch.
 - [ ] Run backend dependency installation, lint, and the complete pytest suite.
 - [ ] Run frontend install, typecheck, and production build with a reproducible lockfile.
-- [ ] Run Go tests and static analysis for the integrated YNDRA boundary.
-- [ ] Add API, workflow, and Go integration tests to CI.
+- [x] Add a dedicated Go CI job for the AgentMan-owned learning boundary with gofmt, unit, race, and vet checks; upstream YNDRA conformance remains pending.
+- [ ] Add API and workflow integration tests to CI; the Go boundary's unit/race/vet checks are now wired, but no upstream YNDRA integration exists.
 - [x] Add focused backend unit coverage for workflow graph shape, malformed references, unsupported node semantics, reachability, cycles, and graph limits (execution of this new suite is still pending).
 - [ ] Review authentication, tenant isolation, secret handling, audit coverage, and execution isolation.
 - [ ] Verify deployment configuration and migrations in a disposable environment.
@@ -546,3 +546,10 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Expand Go contract tests to 20 test functions covering server context, legacy-compatible company tenant IDs, unsafe identifiers, exact identity and payload boundaries, JSON serialization, evidence limits, and promotion separation.
 - [x] Verify the standalone module with `go test ./...`, `go test -race ./...`, and `go vet ./...` using Go 1.23.2; all passed locally.
 - [ ] Add the module to repository CI after agreeing the supported Go toolchain and runner setup.
+
+### Go learning boundary CI wiring (2027-01-02)
+
+- [x] Add a dedicated GitHub Actions job using Go 1.23.x for the standalone learning contract.
+- [x] Run gofmt cleanliness, unit tests, race tests, and go vet in CI.
+- [ ] Confirm the new Go job passes at the latest migration-branch head.
+- [ ] Keep upstream YNDRA conformance tests disabled until provenance is verified.
