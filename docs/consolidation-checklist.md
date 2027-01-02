@@ -55,7 +55,7 @@ Status is intentionally conservative: checked items are limited to foundations d
 
 ## YNDRA integration
 
-- [ ] Reconfirm the exact YNDRA source revision and module license from the supplied source archive.
+- [ ] Reconfirm the exact YNDRA source revision and module license from an authoritative source archive; public search on 2027-01-02 did not identify a matching Go project.
 - [ ] Map YNDRA capability, memory, experience, evaluation, and evolution concepts to AgentMan contracts.
 - [ ] Define a versioned Go-to-AgentMan boundary and explicit error/status mapping.
 - [ ] Define tenant and principal context propagation without forwarding browser-controlled identity claims.
@@ -538,7 +538,7 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Define JSON-compatible experience and candidate proposal contracts; omit promotion from the adapter interface.
 - [x] Enforce bounded identity syntax, non-empty evidence, duplicate-evidence rejection, JSON payload validity, and a 64 KiB payload cap.
 - [x] Add Go unit tests for missing/unsafe context fields, canonical legacy company IDs, malformed payloads, payload size, evidence count, duplicate evidence, and promotion separation.
-- [ ] Verify the module with the repository's CI workflow and add Go tests/static analysis to CI after confirming toolchain policy.
+- [x] Verify the module in GitHub Actions: Go formatting, unit tests, race tests, and `go vet` all passed in run 53259305571.
 - [ ] Map this internal contract to the authoritative YNDRA source only after upstream repository, immutable revision, module path, and SPDX license are verified.
 
 ### Go learning contract boundary regressions (2027-01-02)
@@ -553,3 +553,14 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Run gofmt cleanliness, unit tests, race tests, and go vet in CI.
 - [ ] Confirm the new Go job passes at the latest migration-branch head.
 - [ ] Keep upstream YNDRA conformance tests disabled until provenance is verified.
+
+
+### Backend collection failure repair (2027-01-02)
+
+- [x] Inspect backend CI run 53259305571: Ruff passed, but pytest collection failed because the cognitive context snapshot schema was absent and the OIDC test provider module was missing.
+- [x] Add `schemas/cognitive-context-snapshot-v1.schema.json` matching the context assembly packet's entity, relationship, evidence, and policy fields.
+- [x] Add schema contract tests for required fields, strict additional-property rejection, policy privacy flags, bounded confidence, hashes, versions, assertion vocabulary, timestamp format, and collection limits.
+- [x] Restore a deterministic in-process RS256 OIDC test issuer with discovery/JWKS documents, authorization-code state, PKCE, nonce, refresh rotation, and logout revocation.
+- [x] Consume mock authorization codes before validating PKCE so a failed exchange cannot be retried with a guessed verifier.
+- [ ] Execute the focused schema and OIDC tests, then the complete backend pytest suite; the fixes are committed but not yet CI-verified.
+- [ ] Confirm backend lint and frontend/Go jobs at the new branch head; run 53259305571 had Ruff, frontend, and Go jobs passing while backend pytest collection failed.
