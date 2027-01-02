@@ -64,12 +64,25 @@ def test_mock_oidc_authorization_code_pkce_nonce_and_refresh(provider):
 
     renewed = provider.refresh(tokens["refresh_token"])
     assert renewed["refresh_token"] != tokens["refresh_token"]
+    renewed_claims = jwt.decode(
+        renewed["access_token"],
+        provider.resolve(renewed["access_token"]),
+        algorithms=["RS256"],
+        issuer=provider.issuer,
+        audience=provider.audience,
+    )
+    assert renewed_claims["tenant_id"] == "tenant-alpha"
+    assert renewed_claims["sub"] == "mock-user-1"
     with pytest.raises(MockOIDCError, match="invalid|expired|revoked"):
         provider.refresh(tokens["refresh_token"])
 
     provider.logout(renewed["refresh_token"])
     with pytest.raises(MockOIDCError):
         provider.refresh(renewed["refresh_token"])
+    with pytest.raises(MockOIDCError, match="invalid refresh token"):
+        provider.logout(renewed["refresh_token"])
+    with pytest.raises(MockOIDCError, match="invalid refresh token"):
+        provider.logout("unknown-refresh-token")
 
 
 def test_mock_oidc_rejects_pkce_state_nonce_and_redirect_tampering(provider):
