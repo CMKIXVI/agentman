@@ -154,3 +154,80 @@ def test_idempotency_key_accepts_supported_punctuation_and_exact_limit():
         assert created is True
     finally:
         runtime.close()
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "",
+        "capability:",
+        "capability:demo",
+        "capability:demo@",
+        "capability:demo@1",
+        "capability:demo@1.0",
+        "capability:Demo@1.0.0",
+        "capability:de@1.0.0",
+        "capability:demo name@1.0.0",
+        "capability:demo/path@1.0.0",
+        "capability:demo@01.0.0",
+        "capability:demo@1.00.0",
+        "capability:demo@1.0.00",
+        "capability:demo@1.0.0 ",
+        " capability:demo@1.0.0",
+        "capability:demo@1.0.0\\n",
+        "capability:demo@1.0.0\\x00",
+        "capability:demo@1.0.0/../../module",
+        "module:demo@1.0.0",
+        "capability:demo@latest",
+    ],
+)
+def test_register_action_rejects_unpinned_or_unsafe_names(name):
+    runtime = DurableWorkflowRuntime(":memory:")
+    try:
+        with pytest.raises(ValueError, match="pinned capability"):
+            runtime.register_action(name, lambda _input, _context: {})
+        assert runtime.actions == {}
+    finally:
+        runtime.close()
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "capability:demo@1.0.0",
+        "capability:demo.tool@1.2.3",
+        "capability:demo_tool@1.2.3-alpha.1",
+        "capability:demo-tool@1.2.3+build.7",
+    ],
+)
+def test_register_action_accepts_pinned_semver_capability_names(name):
+    runtime = DurableWorkflowRuntime(":memory:")
+    handler = lambda _input, _context: {"ok": True}
+    try:
+        runtime.register_action(name, handler)
+        assert runtime.actions[name] is handler
+    finally:
+        runtime.close()
+
+
+def test_register_action_rejects_non_callable_handler():
+    runtime = DurableWorkflowRuntime(":memory:")
+    try:
+        with pytest.raises(ValueError, match="handler"):
+            runtime.register_action("capability:demo@1.0.0", None)
+        assert runtime.actions == {}
+    finally:
+        runtime.close()
+
+
+def test_register_action_rejects_duplicate_pinned_capability():
+    runtime = DurableWorkflowRuntime(":memory:")
+    first = lambda _input, _context: {"revision": 1}
+    second = lambda _input, _context: {"revision": 2}
+    try:
+        runtime.register_action("capability:demo@1.0.0", first)
+        with pytest.raises(ValueError, match="already registered"):
+            runtime.register_action("capability:demo@1.0.0", second)
+        assert runtime.actions["capability:demo@1.0.0"] is first
+    finally:
+        runtime.close()
