@@ -32,7 +32,7 @@ def test_pending_job_rejects_noncanonical_job_identifiers(job_id):
     assert not DurableWorkflowRuntime._is_pending_job(pending_job(execution_job_id=job_id))
 
 
-@pytest.mark.parametrize("state", ["", "pending", "complete", "unknown", None, 1, [], {}])
+@pytest.mark.parametrize("state", ["", "pending", "complete", "unknown", None, 0, 1, False, True, [], {}, {"state": "queued"}])
 def test_pending_job_rejects_unknown_or_untyped_states(state):
     assert not DurableWorkflowRuntime._is_pending_job(pending_job(execution_state=state))
 
