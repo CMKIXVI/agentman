@@ -637,4 +637,4 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Preserve supported semantic-version prerelease and build metadata in trusted handler keys.
 - [x] Add regression cases for malformed keys, path/control-character injection, invalid semantic versions, valid pinned versions, non-callable handlers, and duplicate registration.
 - [ ] Run the focused workflow runtime pytest module and Ruff; committed test cases are not passing-test evidence.
-- [ ] Verify the application composition root registers handlers only from reviewed server-side capability bindings; workflow definitions remain declarative and cannot provide import paths.
+- [x] Inspect `backend/app/main.py`: the composition root derives handler keys only from immutable workflow capability pins and registers a server-owned dispatch closure that rechecks tenant-scoped agent/capability admission on every invocation; workflow definitions cannot provide import paths. Runtime registration now independently enforces the pinned `capability:<id>@<semver>` key.
