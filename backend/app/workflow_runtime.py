@@ -153,7 +153,7 @@ class DurableWorkflowRuntime:
             if node["type"] == "tool" and "capability:" + node["capability_ref"] not in self.actions:
                 raise WorkflowRunActionUnavailable(node["capability_ref"])
         keyhash = hashlib.sha256(idempotency_key.encode()).hexdigest()
-        request_hash = hashlib.sha256(canonical_json({"workflow_hash": artifact.content_hash, "input": trigger_input}).encode()).hexdigest()
+        request_hash = hashlib.sha256(canonical_json({"workflow_hash": artifact.content_hash, "input": trigger_input, "subject_id": subject_id}).encode()).hexdigest()
         now = _now()
         run = {"run_id": str(uuid.uuid4()), "tenant_id": tenant_id, "company_id": company_id,
                "subject_id": subject_id, "workflow_id": artifact.workflow_id, "workflow_version": artifact.version,
@@ -164,7 +164,7 @@ class DurableWorkflowRuntime:
                              (tenant_id, company_id, keyhash)).fetchone()
             if old:
                 if old["request_hash"] != request_hash:
-                    raise WorkflowRunConflict("idempotency key reused with different input")
+                    raise WorkflowRunConflict("idempotency key reused with different input or principal")
                 return self.get(old["run_id"], tenant_id, company_id), False
             db.execute("INSERT INTO workflow_runs VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (run["run_id"], tenant_id, company_id, subject_id, artifact.workflow_id, artifact.version,
