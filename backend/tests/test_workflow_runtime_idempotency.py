@@ -202,7 +202,8 @@ def test_register_action_rejects_unpinned_or_unsafe_names(name):
 )
 def test_register_action_accepts_pinned_semver_capability_names(name):
     runtime = DurableWorkflowRuntime(":memory:")
-    handler = lambda _input, _context: {"ok": True}
+    def handler(_input, _context):
+        return {"ok": True}
     try:
         runtime.register_action(name, handler)
         assert runtime.actions[name] is handler
@@ -222,8 +223,11 @@ def test_register_action_rejects_non_callable_handler():
 
 def test_register_action_rejects_duplicate_pinned_capability():
     runtime = DurableWorkflowRuntime(":memory:")
-    first = lambda _input, _context: {"revision": 1}
-    second = lambda _input, _context: {"revision": 2}
+    def first(_input, _context):
+        return {"revision": 1}
+
+    def second(_input, _context):
+        return {"revision": 2}
     try:
         runtime.register_action("capability:demo@1.0.0", first)
         with pytest.raises(ValueError, match="already registered"):
