@@ -604,3 +604,12 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [ ] Run enterprise-context schema tests and the full backend suite in GitHub Actions; the prior run failed collection because the entity schema was absent.
 
 - [x] Require relationship evidence to carry both relationship_id and relationship_version, and reject incomplete version pins in schema tests.
+
+
+### Enterprise context actor identity canonicalization (2027-01-02)
+
+- [x] Reject C0, DEL, and C1 control characters in server-recorded context actor IDs.
+- [x] Reject leading/trailing whitespace so audit actor identities have one canonical representation.
+- [x] Preserve printable Unicode subject identifiers and internal spaces for legitimate identity-provider subjects.
+- [x] Add regression coverage for all 66 ASCII C0/DEL/C1 control code points, whitespace variants, empty/non-string/oversized identities, Unicode acceptance, and the exact 256-character boundary.
+- [ ] Execute the focused enterprise-context pytest module and full backend suite; these source changes are committed but not yet test-verified.
