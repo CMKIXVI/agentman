@@ -53,3 +53,32 @@ def test_pending_job_rejects_unknown_or_untyped_states(state):
 )
 def test_pending_job_rejects_malformed_or_extended_markers(marker):
     assert not DurableWorkflowRuntime._is_pending_job(marker)
+
+@pytest.mark.parametrize(
+    "state",
+    ["queued", "leased", "running", "cancel_requested", "succeeded", "failed", "cancelled", "timed_out"],
+)
+def test_pending_job_reference_factory_emits_exact_runtime_contract(state):
+    job_id = str(uuid4())
+    marker = DurableWorkflowRuntime.pending_job_reference(job_id, state)
+
+    assert marker == {
+        "_agentman_pending_job": True,
+        "execution_job_id": job_id,
+        "execution_state": state,
+    }
+    assert DurableWorkflowRuntime._is_pending_job(marker)
+
+
+@pytest.mark.parametrize(
+    ("job_id", "state"),
+    [
+        ("not-a-uuid", "queued"),
+        (str(uuid4()), "unknown"),
+        (str(uuid4()), None),
+        (str(uuid4()), ["queued"]),
+    ],
+)
+def test_pending_job_reference_factory_rejects_invalid_service_data(job_id, state):
+    with pytest.raises(ValueError, match="durable execution job reference"):
+        DurableWorkflowRuntime.pending_job_reference(job_id, state)
