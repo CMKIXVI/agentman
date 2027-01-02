@@ -19,7 +19,7 @@
       }
     },
     "entities": {
-      "type": "array", "maxItems": 12,
+      "type": "array", "minItems": 1, "maxItems": 12,
       "items": {
         "type": "object", "additionalProperties": false,
         "required": ["entity_id", "version", "entity_type", "name", "description", "assertion_class", "confidence", "content_hash", "valid_from", "valid_to"],
