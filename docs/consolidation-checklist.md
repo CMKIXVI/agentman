@@ -490,3 +490,12 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Run the focused Node test module against a local copy of the workflow run-input helper and test file: 6 tests passed.
 - [ ] Confirm the full frontend CI workflow (contract suite, typecheck and build) passes at the latest PR head.
 - [ ] Confirm backend Ruff and pytest pass after the lint corrections; CI is still running.
+
+
+### Workflow editor boundary regression expansion (2027-01-02)
+
+- [x] Cover empty, uppercase and whitespace company identifiers.
+- [x] Cover UTF-8 byte-size accounting with multibyte input, not only ASCII payloads.
+- [x] Cover empty event pages and malformed pagination envelope members.
+- [x] Re-run the focused local Node suite after expansion: 9 tests passed.
+- [ ] Confirm GitHub Actions at the final branch head, including backend Ruff/pytest and frontend contract/typecheck/build.
