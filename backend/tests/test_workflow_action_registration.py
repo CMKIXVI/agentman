@@ -21,7 +21,9 @@ def runtime():
     ],
 )
 def test_register_action_accepts_pinned_capability_references(runtime, reference):
-    handler = lambda payload, context: {"ok": True}
+    def handler(payload, context):
+        return {"ok": True}
+
     runtime.register_action(reference, handler)
 
     assert runtime.actions[reference] is handler
