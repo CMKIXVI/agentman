@@ -638,3 +638,10 @@ A checkbox means the repository contains the stated artifact or foundation; it d
 - [x] Add regression cases for malformed keys, path/control-character injection, invalid semantic versions, valid pinned versions, non-callable handlers, and duplicate registration.
 - [ ] Run the focused workflow runtime pytest module and Ruff; committed test cases are not passing-test evidence.
 - [x] Inspect `backend/app/main.py`: the composition root derives handler keys only from immutable workflow capability pins and registers a server-owned dispatch closure that rechecks tenant-scoped agent/capability admission on every invocation; workflow definitions cannot provide import paths. Runtime registration now independently enforces the pinned `capability:<id>@<semver>` key.
+
+### Durable workflow pending-job reference contract (2027-01-02)
+
+- [x] Require pending-job markers to contain exactly the internal marker, canonical UUID job ID, and a recognized durable-job state.
+- [x] Reject arbitrary job identifiers, unknown state labels, and extra caller-controlled marker properties before a workflow is moved to waiting.
+- [x] Add focused tests for all eight durable job states, malformed IDs, invalid state types, and marker shape.
+- [ ] Run the focused pytest module, Ruff, and the full backend suite; source changes are not test-pass evidence.
